@@ -48,6 +48,19 @@ button, input, textarea {
   padding: 14px 0 48px;
 }
 
+.maintenance-message {
+  display: grid;
+  min-height: min(65vh, 560px);
+  place-items: center;
+  text-align: center;
+}
+
+.maintenance-message h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
 .topbar {
   display: flex;
   flex-direction: column;
@@ -480,6 +493,10 @@ button:hover {
 }
 
 @media (min-width: 600px) {
+  .maintenance-message h1 {
+    font-size: 3rem;
+  }
+
   .page-shell {
     width: min(1220px, calc(100% - 40px));
     padding-top: 24px;
