@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>spinfoam digital | Michael Boodoo</title>
+    <meta
+      name="description"
+      content="Interactive SVG CV infographic for Michael Boodoo, Full-Stack Software Engineer and Technical Instructor."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="spinfoam digital brand">
+          <span class="brand-mark">spinfoam</span>
+          <span class="brand-tail">digital</span>
+        </div>
+        <nav class="top-nav" aria-label="Main navigation">
+          <a href="#overview" aria-current="page">about OQOS</a>
+          <a href="#experience">C2C</a>
+          <a href="#editor">B2C</a>
+          <a href="contact.html">B2B</a>
+        </nav>
+      </header>
+
+      <main id="overview" class="hero-grid">
+        <section class="profile-panel glass-card">
+          <p class="eyebrow">Personal profile</p>
+          <h1>Michael Boodoo</h1>
+          <h2>Full-Stack Software Engineer</h2>
+          <p class="meta-line">
+            Washington DC-Baltimore Area | Active Secret Clearance (2022)
+          </p>
+
+          <ul class="contact-list" aria-label="Contact details">
+            <li><span>Contact</span><a href="mailto:michaelboodoo2026@proton.me">michaelboodoo2026@proton.me</a></li>
+            <li><span>Phone</span><a href="tel:+12402846577">(240) 284 6577</a></li>
+            <li><span>LinkedIn</span><a href="https://linkedin.com/in/michael-boodoo" target="_blank" rel="noreferrer">linkedin.com/in/michael-boodoo</a></li>
+            <li><span>GitHub</span><a href="https://github.com/MBoodoo" target="_blank" rel="noreferrer">github.com/MBoodoo</a></li>
+            <li><span>GitHub</span><a href="https://github.com/MikePull" target="_blank" rel="noreferrer">github.com/MikePull</a></li>
+            <li><span>GitHub</span><a href="https://github.com/mike-boodoo" target="_blank" rel="noreferrer">github.com/mike-boodoo</a></li>
+            <li><span>Gist</span><a href="https://gist.github.com/mike-boodoo" target="_blank" rel="noreferrer">gist.github.com/mike-boodoo</a></li>
+            <li><span>Substack</span><a href="https://spinfoamdigital.substack.com" target="_blank" rel="noreferrer">spinfoamdigital.substack.com</a></li>
+            <li><span>Medium</span><a href="https://spinfoamdrive.medium.com" target="_blank" rel="noreferrer">spinfoamdrive.medium.com</a></li>
+          </ul>
+        </section>
+
+        <aside class="summary-panel glass-card">
+          <p class="eyebrow alt">Summary</p>
+          <p>
+            Results-driven Full-Stack Software Engineer and Technical Instructor with 8+ years of experience building scalable, secure web applications. Expertise in Ruby on Rails, React, modern frontend architectures, and robust backend systems. Active Secret Clearance (2022). Proven ability to deliver high-impact solutions for The Washington Post, Nucamp Bootcamp, Wikimedia Foundation, and government-contractor projects in the DC area.
+          </p>
+          <div class="chip-cloud" aria-label="Technical skills">
+            <span>React</span>
+            <span>Ruby on Rails</span>
+            <span>PostgreSQL</span>
+            <span>TypeScript</span>
+            <span>Tailwind CSS</span>
+            <span>Docker</span>
+            <span>GraphQL</span>
+            <span>Redis</span>
+            <span>CI/CD</span>
+            <span>Accessibility</span>
+            <span>Agile</span>
+            <span>Mentorship</span>
+          </div>
+        </aside>
+      </main>
+
+      <section id="experience" class="infographic-section glass-card">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow alt">Experience footprint</p>
+            <h3>Contribution map</h3>
+          </div>
+          <div class="legend" aria-label="Legend">
+            <span><i class="dot purple"></i>Engineering</span>
+            <span><i class="dot teal"></i>Instruction</span>
+            <span><i class="dot amber"></i>Leadership</span>
+          </div>
+        </div>
+        <div class="infographic-viewport" role="region" aria-label="Scrollable contribution map" tabindex="0">
+          <svg id="experience-svg" viewBox="0 0 1100 900" role="img" aria-labelledby="cvTitle cvDesc">
+            <title id="cvTitle">Michael Boodoo Experience Infographic</title>
+            <desc id="cvDesc">An overview of leadership, engineering, teaching, and freelance work across multiple employers.</desc>
+          </svg>
+        </div>
+      </section>
+
+      <section id="editor" class="editor-section glass-card">
+        <div class="section-header compact">
+          <div>
+            <p class="eyebrow alt">Editable notes</p>
+            <h3>Contribution descriptions</h3>
+          </div>
+          <div class="editor-actions">
+            <button id="reset-edits" class="secondary-btn" type="button">Reset</button>
+            <button id="save-edits" class="primary-btn" type="button">Save changes</button>
+          </div>
+        </div>
+        <div id="editor-grid" class="editor-grid" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
