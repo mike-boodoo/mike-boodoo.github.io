@@ -1,4 +1,4 @@
-# Nanofax by Polygraphia
+# Nanofax
 
 Static landing page (index.html, styles.css, app.js) — no build step.
 
