@@ -1,3 +1,7 @@
+# Nanofax by Polygraphia
+
+Static landing page (index.html, styles.css, app.js) — no build step.
+
 ## GitHub Pages
 
 This repository is ready to deploy as a GitHub Pages site.

@@ -3,37 +3,241 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>spinfoam digital | Michael Boodoo</title>
+    <title>Nanofax by Polygraphia — Rewire how documents move</title>
     <meta
       name="description"
-      content="Interactive SVG CV infographic for Michael Boodoo, Full-Stack Software Engineer and Technical Instructor."
+      content="Nanofax by Polygraphia. End-to-end encrypted document transmission that rewires how sensitive pages travel between people and systems."
     />
+    <meta name="theme-color" content="#07080c" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="page-shell">
-      <header class="topbar">
-        <div class="brand" aria-label="spinfoam digital brand">
-          <span class="brand-mark">spinfoam</span>
-          <span class="brand-tail">digital</span>
-        </div>
-        <nav class="top-nav" aria-label="Main navigation">
-          <a href="#overview" aria-current="page">about OQOS</a>
-          <a href="#experience">C2C</a>
-          <a href="#editor">B2C</a>
-          <a href="contact.html">B2B</a>
-        </nav>
-      </header>
+    <div class="cursor-glow" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
 
-      <main id="overview" class="maintenance-message">
-        <h1>Site under maintenance</h1>
-      </main>
-    </div>
+    <header class="nav" id="nav">
+      <a class="logo" href="#top" aria-label="Polygraphia home">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+          <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" fill="currentColor" opacity=".9" />
+        </svg>
+        <span>Polygraphia</span>
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+        <a href="#access">Access</a>
+      </nav>
+      <a class="btn btn-small magnetic" href="#access"><span>Request access</span></a>
+    </header>
+
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero">
+        <canvas id="field" aria-hidden="true"></canvas>
+        <div class="hero-inner">
+          <p class="eyebrow reveal"><span class="pulse"></span> Introducing Nanofax</p>
+          <h1 class="hero-title">
+            <span class="line"><span class="word">Rewire</span> <span class="word">how</span></span>
+            <span class="line"><span class="word"><em>documents</em></span> <span class="word">move.</span></span>
+          </h1>
+          <p class="hero-sub reveal" style="--d: 0.6s">
+            Nanofax splits every page into encrypted fragments, routes them across independent paths,
+            and reassembles them only in the hands of the intended recipient. Instant. Verifiable. Unreadable in transit.
+          </p>
+          <div class="hero-cta reveal" style="--d: 0.75s">
+            <a class="btn magnetic" href="#access"><span>Request early access</span><i aria-hidden="true">→</i></a>
+            <a class="btn btn-ghost" href="#how"><span>See how it works</span></a>
+          </div>
+        </div>
+        <div class="scroll-hint" aria-hidden="true"><span></span></div>
+      </section>
+
+      <!-- MARQUEE -->
+      <section class="marquee" aria-label="Built for">
+        <div class="marquee-track">
+          <span>Healthcare</span><b>◆</b><span>Legal</span><b>◆</b><span>Finance</span><b>◆</b><span>Public sector</span><b>◆</b
+          ><span>Insurance</span><b>◆</b><span>Research</span><b>◆</b><span>Logistics</span><b>◆</b><span>Real estate</span><b>◆</b>
+          <span>Healthcare</span><b>◆</b><span>Legal</span><b>◆</b><span>Finance</span><b>◆</b><span>Public sector</span><b>◆</b
+          ><span>Insurance</span><b>◆</b><span>Research</span><b>◆</b><span>Logistics</span><b>◆</b><span>Real estate</span><b>◆</b>
+        </div>
+      </section>
+
+      <!-- STATEMENT -->
+      <section class="statement">
+        <p class="statement-text" id="statement">
+          The fax machine was never the problem. The wire was. Nanofax keeps the simplicity of
+          sending a page and replaces everything underneath it with cryptography built for this century.
+        </p>
+      </section>
+
+      <!-- HOW IT WORKS -->
+      <section class="how" id="how">
+        <div class="section-head">
+          <p class="kicker reveal">How it works</p>
+          <h2 class="reveal">Three moves. <em>Zero exposure.</em></h2>
+        </div>
+
+        <div class="how-grid">
+          <div class="how-visual" aria-hidden="true">
+            <div class="doc" id="doc">
+              <div class="doc-head"><span></span><span></span></div>
+              <div class="doc-lines">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="doc-shards"></div>
+            </div>
+            <div class="how-stage-label mono" id="stageLabel">01 / FRAGMENT</div>
+          </div>
+
+          <ol class="steps">
+            <li class="step" data-stage="0">
+              <span class="mono">01</span>
+              <h3>Fragment</h3>
+              <p>Drop in any page. Nanofax shatters it into hundreds of nano-shards, each sealed with its own ephemeral key on your device.</p>
+            </li>
+            <li class="step" data-stage="1">
+              <span class="mono">02</span>
+              <h3>Scatter</h3>
+              <p>Shards travel independently over a mesh of relays. No single node ever holds enough to reconstruct a word.</p>
+            </li>
+            <li class="step" data-stage="2">
+              <span class="mono">03</span>
+              <h3>Reassemble</h3>
+              <p>Only the recipient's key can recall every shard. The page snaps back together, signed and timestamped, in under a second.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section class="features" id="features">
+        <div class="section-head">
+          <p class="kicker reveal">Features</p>
+          <h2 class="reveal">Everything a page needs. <em>Nothing it doesn't.</em></h2>
+        </div>
+        <div class="cards">
+          <article class="card reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+            <h3>Sub-second delivery</h3>
+            <p>Parallel shard routing means a 40-page contract lands faster than a single legacy fax handshake.</p>
+          </article>
+          <article class="card reveal" style="--d: 0.08s">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+            <h3>End-to-end by default</h3>
+            <p>Keys are born and die on endpoints. Polygraphia cannot read your pages, and neither can anyone else.</p>
+          </article>
+          <article class="card reveal" style="--d: 0.16s">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg></div>
+            <h3>Proof of receipt</h3>
+            <p>Every delivery produces a tamper-evident receipt you can verify independently, years later.</p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 10.5 16M16 7.5 13.5 16M8.5 6h7"/></svg></div>
+            <h3>Legacy bridge</h3>
+            <p>Send to a fax number and Nanofax handles the last mile — so you can rewire today without waiting for everyone else.</p>
+          </article>
+          <article class="card reveal" style="--d: 0.08s">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 15 3 3-3 3"/></svg></div>
+            <h3>API-first</h3>
+            <p>A clean REST and webhook API lets your systems send, receive and audit pages without a human in the loop.</p>
+          </article>
+          <article class="card reveal" style="--d: 0.16s">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <h3>Policy controls</h3>
+            <p>Expiring pages, view-once delivery, recipient attestation and region pinning — set once, enforced everywhere.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- NUMBERS -->
+      <section class="numbers" aria-label="Design targets">
+        <div class="num reveal">
+          <strong><span class="count" data-to="512">0</span></strong>
+          <p>shards per page, on average</p>
+        </div>
+        <div class="num reveal" style="--d: 0.1s">
+          <strong>&lt;<span class="count" data-to="800">0</span><small>ms</small></strong>
+          <p>target page reassembly</p>
+        </div>
+        <div class="num reveal" style="--d: 0.2s">
+          <strong><span class="count" data-to="256">0</span><small>-bit</small></strong>
+          <p>keys, rotated per shard</p>
+        </div>
+        <div class="num reveal" style="--d: 0.3s">
+          <strong><span class="count" data-to="0">0</span></strong>
+          <p>plaintext bytes on our servers</p>
+        </div>
+      </section>
+
+      <!-- SECURITY -->
+      <section class="security" id="security">
+        <div class="security-copy">
+          <p class="kicker reveal">Security</p>
+          <h2 class="reveal">Designed by people who read <em>cipher manuals</em> for fun.</h2>
+          <p class="reveal">
+            Polygraphia takes its name from the first printed book on cryptography. Five centuries later, the
+            principle is the same: a message is only as safe as the path it takes. Nanofax removes the path
+            as a point of failure.
+          </p>
+          <ul class="checks">
+            <li class="reveal">Post-quantum key exchange</li>
+            <li class="reveal" style="--d: 0.05s">Zero-knowledge relay mesh</li>
+            <li class="reveal" style="--d: 0.1s">Open, auditable protocol</li>
+            <li class="reveal" style="--d: 0.15s">Per-tenant data residency</li>
+          </ul>
+        </div>
+        <div class="orbit reveal" aria-hidden="true">
+          <div class="ring r1"><i></i></div>
+          <div class="ring r2"><i></i><i></i></div>
+          <div class="ring r3"><i></i><i></i><i></i></div>
+          <div class="core">
+            <svg viewBox="0 0 32 32" width="46" height="46">
+              <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+              <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" fill="currentColor" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="cta" id="access">
+        <div class="cta-card reveal">
+          <div class="cta-glow" aria-hidden="true"></div>
+          <p class="kicker">Early access</p>
+          <h2>Send your first <em>Nanofax.</em></h2>
+          <p>We're onboarding a small group of teams who move sensitive pages every day. Join the list and we'll be in touch.</p>
+          <form class="cta-form" id="ctaForm" novalidate>
+            <label class="sr-only" for="email">Work email</label>
+            <input id="email" type="email" placeholder="you@company.com" autocomplete="email" required />
+            <button class="btn magnetic" type="submit"><span>Join the list</span><i aria-hidden="true">→</i></button>
+          </form>
+          <p class="form-note" id="formNote" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <span class="logo">
+          <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true">
+            <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" fill="currentColor" />
+          </svg>
+          <span>Polygraphia</span>
+        </span>
+        <p>Nanofax is a product of Polygraphia.</p>
+      </div>
+      <p class="footer-copy">© <span id="year">2026</span> Polygraphia. All rights reserved.</p>
+    </footer>
+
+    <script src="app.js"></script>
   </body>
 </html>
