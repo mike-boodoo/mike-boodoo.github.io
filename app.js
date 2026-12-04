@@ -1,9 +1,9 @@
 /*
- * WAITLIST_INBOX: the address that receives an email for every waitlist signup.
- * Put your email here, or (better) the random alias FormSubmit gives you after
- * you confirm the first submission, so your real address isn't in the page source.
+ * WEB3FORMS_KEY: Web3Forms access key. Every waitlist signup is emailed to the
+ * inbox this key was created for. The key is meant to be public; it can only
+ * send to that inbox. Create a new one at web3forms.com to change the address.
  */
-const WAITLIST_INBOX = "michaelboodoo2026@proton.me";
+const WEB3FORMS_KEY = "952d88dd-3d48-4832-b8be-a336138ca0dc";
 
 (() => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -144,7 +144,7 @@ const WAITLIST_INBOX = "michaelboodoo2026@proton.me";
   }, { passive: true });
   onScrollFrame();
 
-  /* ---------- CTA form: waitlist signups are emailed via FormSubmit ---------- */
+  /* ---------- CTA form: waitlist signups are emailed via Web3Forms ---------- */
   const form = document.getElementById("ctaForm");
   const note = document.getElementById("formNote");
   const submitBtn = form.querySelector("button[type=submit] span");
@@ -160,8 +160,8 @@ const WAITLIST_INBOX = "michaelboodoo2026@proton.me";
       show("Please enter a valid email.", true);
       return;
     }
-    if (form._honey.value) return; // bot filled the hidden field
-    if (!WAITLIST_INBOX) {
+    if (form.botcheck.checked) return; // bot ticked the hidden field
+    if (!WEB3FORMS_KEY) {
       show("The waitlist isn't open yet. Please check back soon.", true);
       return;
     }
@@ -170,18 +170,19 @@ const WAITLIST_INBOX = "michaelboodoo2026@proton.me";
     submitBtn.textContent = "Sending…";
     form.querySelector("button").disabled = true;
     try {
-      const res = await fetch(`https://formsubmit.co/ajax/${encodeURI(WAITLIST_INBOX)}`, {
+      const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: "New Nanofax waitlist signup",
+          from_name: "Nanofax waitlist",
           email,
-          _subject: "New Nanofax waitlist signup",
-          _template: "table",
-          _captcha: "false",
         }),
+        signal: AbortSignal.timeout(20000),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || String(data.success) === "false") throw new Error(data.message || res.status);
+      if (!res.ok || !data.success) throw new Error(data.message || res.status);
       show("You're on the list. We'll be in touch soon.");
       form.reset();
     } catch (err) {
