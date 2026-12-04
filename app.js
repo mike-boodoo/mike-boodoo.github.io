@@ -1,3 +1,10 @@
+/*
+ * WAITLIST_INBOX: the address that receives an email for every waitlist signup.
+ * Put your email here, or (better) the random alias FormSubmit gives you after
+ * you confirm the first submission, so your real address isn't in the page source.
+ */
+const WAITLIST_INBOX = "";
+
 (() => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = window.matchMedia("(pointer: fine)").matches;
@@ -137,20 +144,52 @@
   }, { passive: true });
   onScrollFrame();
 
-  /* ---------- CTA form (client-side only) ---------- */
+  /* ---------- CTA form: waitlist signups are emailed via FormSubmit ---------- */
   const form = document.getElementById("ctaForm");
   const note = document.getElementById("formNote");
-  form.addEventListener("submit", (e) => {
+  const submitBtn = form.querySelector("button[type=submit] span");
+  const show = (msg, isError) => {
+    note.textContent = msg;
+    note.classList.toggle("error", !!isError);
+  };
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = form.email.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      note.textContent = "Please enter a valid work email.";
-      note.classList.add("error");
+      show("Please enter a valid email.", true);
       return;
     }
-    note.classList.remove("error");
-    note.textContent = "You're on the list. We'll be in touch soon.";
-    form.reset();
+    if (form._honey.value) return; // bot filled the hidden field
+    if (!WAITLIST_INBOX) {
+      show("The waitlist isn't open yet. Please check back soon.", true);
+      return;
+    }
+
+    const label = submitBtn.textContent;
+    submitBtn.textContent = "Sending…";
+    form.querySelector("button").disabled = true;
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURI(WAITLIST_INBOX)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          email,
+          _subject: "New Nanofax waitlist signup",
+          _template: "table",
+          _captcha: "false",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || String(data.success) === "false") throw new Error(data.message || res.status);
+      show("You're on the list. We'll be in touch soon.");
+      form.reset();
+    } catch (err) {
+      show("Something went wrong. Please try again in a moment.", true);
+    } finally {
+      submitBtn.textContent = label;
+      form.querySelector("button").disabled = false;
+    }
   });
 
   /* ---------- hero field: packets travelling a fragmented mesh ---------- */
