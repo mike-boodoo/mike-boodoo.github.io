@@ -3,7 +3,7 @@
  * Put your email here, or (better) the random alias FormSubmit gives you after
  * you confirm the first submission, so your real address isn't in the page source.
  */
-const WAITLIST_INBOX = "";
+const WAITLIST_INBOX = "michaelboodoo2026@proton.me";
 
 (() => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
