@@ -310,7 +310,7 @@ footer {
 
 .hero-title {
   margin: 0;
-  font-size: clamp(3.2rem, 10vw, 8.5rem);
+  font-size: clamp(4.5rem, 16vw, 12rem);
   font-weight: 500;
   line-height: 0.95;
   letter-spacing: -0.045em;
