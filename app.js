@@ -79,35 +79,32 @@
   const wordEls = [...statement.querySelectorAll(".w")];
 
   /* ---------- how it works: scroll-driven stages ---------- */
-  const doc = document.getElementById("doc");
-  const shardHost = doc.querySelector(".doc-shards");
+  const wave = document.getElementById("wave");
   const stageLabel = document.getElementById("stageLabel");
-  const labels = ["01 / FRAGMENT", "02 / SCATTER", "03 / REASSEMBLE"];
-  const cols = 10, rows = 14;
-  const sw = 210 / cols, sh = 280 / rows;
-  const shards = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const s = document.createElement("span");
-      s.className = "shard";
-      s.style.left = `${c * sw + 1}px`;
-      s.style.top = `${r * sh + 1}px`;
-      s.style.width = `${sw - 2}px`;
-      s.style.height = `${sh - 2}px`;
-      const ang = Math.random() * Math.PI * 2;
-      const dist = 90 + Math.random() * 200;
-      s.dataset.t = `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist * 0.75}px) rotate(${(Math.random() - 0.5) * 180}deg) scale(${0.35 + Math.random() * 0.4})`;
-      s.style.transitionDelay = `${Math.random() * 0.25}s`;
-      shardHost.appendChild(s);
-      shards.push(s);
-    }
+  const labels = ["01 / PATCH", "02 / STREAM", "03 / PLAY TOGETHER"];
+  const BARS = 44;
+  const bars = [];
+  for (let i = 0; i < BARS; i++) {
+    const b = document.createElement("span");
+    b.className = "bar";
+    const x = i / (BARS - 1);
+    const env = Math.sin(Math.PI * x);
+    const h = 0.12 + env * (0.45 + 0.4 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)));
+    b.style.height = `${Math.round(h * 100)}%`;
+    b.style.setProperty("--i", i);
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 80 + Math.random() * 170;
+    b.dataset.t = `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist * 0.8}px) rotate(${(Math.random() - 0.5) * 140}deg) scale(${0.3 + Math.random() * 0.3})`;
+    b.style.transitionDelay = `${Math.random() * 0.25}s`;
+    wave.appendChild(b);
+    bars.push(b);
   }
 
   const setStage = (n) => {
-    if (doc.dataset.stage === String(n)) return;
-    doc.dataset.stage = n;
+    if (wave.dataset.stage === String(n)) return;
+    wave.dataset.stage = n;
     stageLabel.textContent = labels[n];
-    shards.forEach((s) => { s.style.transform = n === 1 ? s.dataset.t : ""; });
+    bars.forEach((b) => { b.style.transform = n === 1 ? b.dataset.t : ""; });
   };
   setStage(0);
 

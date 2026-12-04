@@ -1,6 +1,6 @@
 # Nanofax
 
-Static landing page (index.html, styles.css, app.js) — no build step.
+Landing page for Nanofax, multiplayer audio bus routing. Static (index.html, styles.css, app.js) — no build step.
 
 ## GitHub Pages
 

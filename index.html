@@ -6,7 +6,7 @@
     <title>Nanofax</title>
     <meta
       name="description"
-      content="Nanofax. End-to-end encrypted document transmission for sensitive pages travelling between people and systems."
+      content="Nanofax streams audio and MIDI bus data between music sessions over the internet, so producers and bands can play together in real time."
     />
     <meta name="theme-color" content="#07080c" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,14 +25,14 @@
       <a class="logo" href="#top" aria-label="Nanofax home">
         <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
           <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-          <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" fill="currentColor" opacity=".9" />
+          <path d="M9 16h2l2-5 3 10 3-8 2 3h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <span>Nanofax</span>
       </a>
       <nav class="nav-links" aria-label="Main">
         <a href="#how">How it works</a>
         <a href="#features">Features</a>
-        <a href="#security">Security</a>
+        <a href="#sync">Sync</a>
         <a href="#access">Access</a>
       </nav>
       <a class="btn btn-small magnetic" href="#access"><span>Request access</span></a>
@@ -43,13 +43,14 @@
       <section class="hero">
         <canvas id="field" aria-hidden="true"></canvas>
         <div class="hero-inner">
-          <p class="eyebrow reveal"><span class="pulse"></span> Introducing Nanofax</p>
+          <p class="eyebrow reveal"><span class="pulse"></span> Multiplayer audio routing</p>
           <h1 class="hero-title">
             <span class="line"><span class="word">Nano<em>fax</em></span></span>
           </h1>
           <p class="hero-sub reveal" style="--d: 0.6s">
-            Nanofax splits every page into encrypted fragments, routes them across independent paths,
-            and reassembles them only in the hands of the intended recipient. Instant. Verifiable. Unreadable in transit.
+            Patch any audio or MIDI bus out of your session and into someone else's, anywhere online.
+            Nanofax streams bus data wirelessly between players in real time, so the whole band
+            shares one mix, one clock and one groove.
           </p>
           <div class="hero-cta reveal" style="--d: 0.75s">
             <a class="btn magnetic" href="#access"><span>Request early access</span><i aria-hidden="true">→</i></a>
@@ -62,18 +63,19 @@
       <!-- MARQUEE -->
       <section class="marquee" aria-label="Built for">
         <div class="marquee-track">
-          <span>Healthcare</span><b>◆</b><span>Legal</span><b>◆</b><span>Finance</span><b>◆</b><span>Public sector</span><b>◆</b
-          ><span>Insurance</span><b>◆</b><span>Research</span><b>◆</b><span>Logistics</span><b>◆</b><span>Real estate</span><b>◆</b>
-          <span>Healthcare</span><b>◆</b><span>Legal</span><b>◆</b><span>Finance</span><b>◆</b><span>Public sector</span><b>◆</b
-          ><span>Insurance</span><b>◆</b><span>Research</span><b>◆</b><span>Logistics</span><b>◆</b><span>Real estate</span><b>◆</b>
+          <span>Producers</span><b>◆</b><span>Bands</span><b>◆</b><span>Mix engineers</span><b>◆</b><span>Beatmakers</span><b>◆</b
+          ><span>Session players</span><b>◆</b><span>Composers</span><b>◆</b><span>DJs</span><b>◆</b><span>Live coders</span><b>◆</b>
+          <span>Producers</span><b>◆</b><span>Bands</span><b>◆</b><span>Mix engineers</span><b>◆</b><span>Beatmakers</span><b>◆</b
+          ><span>Session players</span><b>◆</b><span>Composers</span><b>◆</b><span>DJs</span><b>◆</b><span>Live coders</span><b>◆</b>
         </div>
       </section>
 
       <!-- STATEMENT -->
       <section class="statement">
         <p class="statement-text" id="statement">
-          The fax machine was never the problem. The wire was. Nanofax keeps the simplicity of
-          sending a page and replaces everything underneath it with cryptography built for this century.
+          The studio was never the room. It was the routing. Nanofax takes the buses you patch inside your
+          session and stretches them across the internet, so every player hears every channel, in time,
+          wherever they are.
         </p>
       </section>
 
@@ -81,36 +83,30 @@
       <section class="how" id="how">
         <div class="section-head">
           <p class="kicker reveal">How it works</p>
-          <h2 class="reveal">Three moves. <em>Zero exposure.</em></h2>
+          <h2 class="reveal">Patch. Stream. <em>Play together.</em></h2>
         </div>
 
         <div class="how-grid">
           <div class="how-visual" aria-hidden="true">
-            <div class="doc" id="doc">
-              <div class="doc-head"><span></span><span></span></div>
-              <div class="doc-lines">
-                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-              </div>
-              <div class="doc-shards"></div>
-            </div>
-            <div class="how-stage-label mono" id="stageLabel">01 / FRAGMENT</div>
+            <div class="wave" id="wave"></div>
+            <div class="how-stage-label mono" id="stageLabel">01 / PATCH</div>
           </div>
 
           <ol class="steps">
             <li class="step" data-stage="0">
               <span class="mono">01</span>
-              <h3>Fragment</h3>
-              <p>Drop in any page. Nanofax shatters it into hundreds of nano-shards, each sealed with its own ephemeral key on your device.</p>
+              <h3>Patch</h3>
+              <p>Drop the Nanofax plugin on any bus: drums, vocals, a synth send, your master. Audio, MIDI and automation all ride along.</p>
             </li>
             <li class="step" data-stage="1">
               <span class="mono">02</span>
-              <h3>Scatter</h3>
-              <p>Shards travel independently over a mesh of relays. No single node ever holds enough to reconstruct a word.</p>
+              <h3>Stream</h3>
+              <p>Bus data is sliced into tiny packets and sent wirelessly over the internet, with adaptive buffering that keeps the signal clean.</p>
             </li>
             <li class="step" data-stage="2">
               <span class="mono">03</span>
-              <h3>Reassemble</h3>
-              <p>Only the recipient's key can recall every shard. The page snaps back together, signed and timestamped, in under a second.</p>
+              <h3>Play together</h3>
+              <p>Every player receives the bus as a live input in their own session, locked to a shared tempo. Jam, overdub and mix as one.</p>
             </li>
           </ol>
         </div>
@@ -120,38 +116,38 @@
       <section class="features" id="features">
         <div class="section-head">
           <p class="kicker reveal">Features</p>
-          <h2 class="reveal">Everything a page needs. <em>Nothing it doesn't.</em></h2>
+          <h2 class="reveal">Your whole signal chain, <em>online.</em></h2>
         </div>
         <div class="cards">
           <article class="card reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
-            <h3>Sub-second delivery</h3>
-            <p>Parallel shard routing means a 40-page contract lands faster than a single legacy fax handshake.</p>
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0"/></svg></div>
+            <h3>Low-latency streaming</h3>
+            <p>Bus audio travels as small, compressed or lossless packets tuned for playing live, not just listening back.</p>
           </article>
           <article class="card reveal" style="--d: 0.08s">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-            <h3>End-to-end by default</h3>
-            <p>Keys are born and die on endpoints. We cannot read your pages, and neither can anyone else.</p>
+            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg></div>
+            <h3>Multiplayer sessions</h3>
+            <p>Share a link and your bandmates are in. Everyone sends and receives their own buses in the same room.</p>
           </article>
           <article class="card reveal" style="--d: 0.16s">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg></div>
-            <h3>Proof of receipt</h3>
-            <p>Every delivery produces a tamper-evident receipt you can verify independently, years later.</p>
+            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div>
+            <h3>Shared clock</h3>
+            <p>One transport for the whole session. Tempo, bar position and loop points stay locked across every player.</p>
           </article>
           <article class="card reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 10.5 16M16 7.5 13.5 16M8.5 6h7"/></svg></div>
-            <h3>Legacy bridge</h3>
-            <p>Send to a fax number and Nanofax handles the last mile — so you can switch today without waiting for everyone else.</p>
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0zM12 18v3"/></svg></div>
+            <h3>Works in your session</h3>
+            <p>A plugin on the bus you already have. No new app to learn, no re-recording, no cables to run.</p>
           </article>
           <article class="card reveal" style="--d: 0.08s">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 15 3 3-3 3"/></svg></div>
-            <h3>API-first</h3>
-            <p>A clean REST and webhook API lets your systems send, receive and audit pages without a human in the loop.</p>
+            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v8M11 5v8M15 5v8M19 5v8"/></svg></div>
+            <h3>MIDI &amp; automation</h3>
+            <p>Send notes, CC and automation lanes alongside audio, so a remote player can drive your instruments.</p>
           </article>
           <article class="card reveal" style="--d: 0.16s">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
-            <h3>Policy controls</h3>
-            <p>Expiring pages, view-once delivery, recipient attestation and region pinning — set once, enforced everywhere.</p>
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg></div>
+            <h3>Record every stem</h3>
+            <p>Capture each player's buses locally at full quality, then export clean, aligned stems when the jam is done.</p>
           </article>
         </div>
       </section>
@@ -159,37 +155,38 @@
       <!-- NUMBERS -->
       <section class="numbers" aria-label="Design targets">
         <div class="num reveal">
-          <strong><span class="count" data-to="512">0</span></strong>
-          <p>shards per page, on average</p>
+          <strong><span class="count" data-to="64">0</span></strong>
+          <p>buses per session</p>
         </div>
         <div class="num reveal" style="--d: 0.1s">
-          <strong>&lt;<span class="count" data-to="800">0</span><small>ms</small></strong>
-          <p>target page reassembly</p>
+          <strong><span class="count" data-to="8">0</span></strong>
+          <p>players in one session</p>
         </div>
         <div class="num reveal" style="--d: 0.2s">
-          <strong><span class="count" data-to="256">0</span><small>-bit</small></strong>
-          <p>keys, rotated per shard</p>
+          <strong><span class="count" data-to="24">0</span><small>-bit</small></strong>
+          <p>lossless bus audio</p>
         </div>
         <div class="num reveal" style="--d: 0.3s">
-          <strong><span class="count" data-to="0">0</span></strong>
-          <p>plaintext bytes on our servers</p>
+          <strong><span class="count" data-to="1">0</span></strong>
+          <p>shared clock for everyone</p>
         </div>
       </section>
 
-      <!-- SECURITY -->
-      <section class="security" id="security">
+      <!-- SYNC -->
+      <section class="security" id="sync">
         <div class="security-copy">
-          <p class="kicker reveal">Security</p>
-          <h2 class="reveal">Designed by people who read <em>cipher manuals</em> for fun.</h2>
+          <p class="kicker reveal">Sync</p>
+          <h2 class="reveal">One groove, <em>many rooms.</em></h2>
           <p class="reveal">
-            Cryptography is centuries old, and its oldest principle still holds: a message is only as safe as the path it takes. Nanofax removes the path
-            as a point of failure.
+            Distance is just latency, and latency can be managed. Nanofax measures every player's connection,
+            compensates for it, and keeps the whole session on the same downbeat, so it feels like you're
+            standing next to each other.
           </p>
           <ul class="checks">
-            <li class="reveal">Post-quantum key exchange</li>
-            <li class="reveal" style="--d: 0.05s">Zero-knowledge relay mesh</li>
-            <li class="reveal" style="--d: 0.1s">Open, auditable protocol</li>
-            <li class="reveal" style="--d: 0.15s">Per-tenant data residency</li>
+            <li class="reveal">Shared transport and tempo</li>
+            <li class="reveal" style="--d: 0.05s">Per-player latency compensation</li>
+            <li class="reveal" style="--d: 0.1s">Encrypted streams</li>
+            <li class="reveal" style="--d: 0.15s">Local full-quality recording</li>
           </ul>
         </div>
         <div class="orbit reveal" aria-hidden="true">
@@ -199,7 +196,7 @@
           <div class="core">
             <svg viewBox="0 0 32 32" width="46" height="46">
               <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" fill="none" stroke="currentColor" stroke-width="1.2" />
-              <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" fill="currentColor" />
+              <path d="M9 16h2l2-5 3 10 3-8 2 3h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </div>
         </div>
@@ -210,11 +207,11 @@
         <div class="cta-card reveal">
           <div class="cta-glow" aria-hidden="true"></div>
           <p class="kicker">Early access</p>
-          <h2>Send your first <em>Nanofax.</em></h2>
-          <p>We're onboarding a small group of teams who move sensitive pages every day. Join the list and we'll be in touch.</p>
+          <h2>Start your first <em>session.</em></h2>
+          <p>We're onboarding a small group of producers, bands and studios who make music together from different places. Join the list and we'll be in touch.</p>
           <form class="cta-form" id="ctaForm" novalidate>
-            <label class="sr-only" for="email">Work email</label>
-            <input id="email" type="email" placeholder="you@company.com" autocomplete="email" required />
+            <label class="sr-only" for="email">Email</label>
+            <input id="email" type="email" placeholder="you@studio.com" autocomplete="email" required />
             <button class="btn magnetic" type="submit"><span>Join the list</span><i aria-hidden="true">→</i></button>
           </form>
           <p class="form-note" id="formNote" role="status" aria-live="polite"></p>
@@ -227,11 +224,11 @@
         <span class="logo">
           <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true">
             <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" fill="currentColor" />
+            <path d="M9 16h2l2-5 3 10 3-8 2 3h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <span>Nanofax</span>
         </span>
-        <p>Encrypted document transmission.</p>
+        <p>Multiplayer audio routing.</p>
       </div>
       <p class="footer-copy">© <span id="year">2026</span> Nanofax. All rights reserved.</p>
     </footer>
