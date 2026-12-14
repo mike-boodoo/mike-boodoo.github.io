@@ -1,0 +1,75 @@
+name: Site monitor
+
+# Checks that the live site, its stylesheet and script load and contain what
+# they should. Runs every 15 minutes, after every Pages deploy, and on demand.
+# On failure it opens one "site-down" issue (GitHub emails the repo owner);
+# when the site recovers it comments on the issue and closes it.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: site-monitor
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://mike-boodoo.github.io
+  LABEL: site-down
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wait for a fresh deploy to propagate
+        if: github.event_name == 'workflow_run'
+        run: sleep 60
+
+      - name: Check site
+        id: check
+        continue-on-error: true
+        env:
+          REPORT_FILE: ${{ runner.temp }}/report.md
+        run: .github/scripts/check-site.sh "$SITE_URL"
+
+      - name: Write job summary
+        if: always()
+        run: cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the incident issue
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create "$LABEL" --color B60205 --description "Opened by the site monitor" 2>/dev/null || true
+          body="$(cat "$RUNNER_TEMP/report.md")"$'\n\n'"[Monitor run]($RUN_URL)"
+          issue="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number')"
+          # One issue per outage: don't comment on every failed run.
+          if [ -z "$issue" ]; then
+            gh issue create --label "$LABEL" --title "Site down: $SITE_URL" --body "$body"
+          fi
+
+      - name: Close the incident issue on recovery
+        if: steps.check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for issue in $(gh issue list --label "$LABEL" --state open --json number --jq '.[].number'); do
+            gh issue close "$issue" --comment "Recovered."$'\n\n'"$(cat "$RUNNER_TEMP/report.md")"
+          done
+
+      - name: Mark the run failed
+        if: steps.check.outcome == 'failure'
+        run: exit 1
