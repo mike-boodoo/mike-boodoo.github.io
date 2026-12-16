@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nanofax Studio</title>
+    <meta
+      name="description"
+      content="A virtual DAW in your browser: record your voice on an audio track, play a MIDI track, tune the vocal with the cloud DAW's auto-tune, and download the mix."
+    />
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="studio.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="logo" href="index.html" aria-label="Nanofax home">
+        <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+          <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 16h2l2-5 3 10 3-8 2 3h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Nanofax <em>Studio</em></span>
+      </a>
+      <div class="cloud" id="cloud" title="The cloud DAW that runs the effects">
+        <span class="dot" id="cloudDot"></span>
+        <span id="cloudText">Cloud DAW: not checked</span>
+      </div>
+    </header>
+
+    <main class="studio" id="studio">
+      <!-- START OVERLAY -->
+      <section class="start" id="start">
+        <div class="start-card">
+          <p class="kicker">Virtual DAW</p>
+          <h1>Record. <em>Tune.</em> Download.</h1>
+          <ol>
+            <li>Connect your microphone and arm the <b>Vocal</b> track.</li>
+            <li>Press record and sing. Play the <b>Keys</b> track with your mouse, computer keyboard or a MIDI keyboard.</li>
+            <li>Send the vocal to the <b>cloud DAW</b>: its auto-tune pulls your voice onto a key, or onto the notes you played.</li>
+            <li>Download the mix, the tuned vocal, or the MIDI.</li>
+          </ol>
+          <button class="btn" id="open"><span>Open the studio</span><i aria-hidden="true">→</i></button>
+          <p class="fine">Headphones recommended. Your recording stays in this browser until you send it to the cloud DAW, which processes it and keeps nothing.</p>
+        </div>
+      </section>
+
+      <!-- TRANSPORT -->
+      <section class="transport" aria-label="Transport">
+        <div class="tbtns">
+          <button class="tbtn" id="rewind" title="Back to start (Home)" aria-label="Back to start">
+            <svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7z" /></svg>
+          </button>
+          <button class="tbtn" id="play" title="Play / stop (Space)" aria-label="Play">
+            <svg viewBox="0 0 24 24" class="i-play"><path d="M7 4l13 8-13 8z" /></svg>
+            <svg viewBox="0 0 24 24" class="i-stop"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
+          </button>
+          <button class="tbtn rec" id="record" title="Record (R)" aria-label="Record">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" /></svg>
+          </button>
+        </div>
+        <div class="clock mono" id="clock" aria-live="off">1.1.000 · 00:00.0</div>
+        <label class="field small">
+          <span>BPM</span>
+          <input type="number" id="bpm" min="40" max="240" value="100" />
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="metro" />
+          <span>Click</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="countin" checked />
+          <span>Count-in</span>
+        </label>
+        <div class="spacer"></div>
+        <div class="meter master" aria-hidden="true"><i id="masterMeter"></i></div>
+        <div class="exports">
+          <button class="btn btn-ghost btn-small" id="dlMix" disabled><span>Download mix</span></button>
+          <details class="more">
+            <summary class="btn btn-ghost btn-small" aria-label="More downloads"><span>⋯</span></summary>
+            <div class="menu">
+              <button id="dlVocal" disabled>Vocal only (WAV)</button>
+              <button id="dlMidi" disabled>Keys as MIDI file (.mid)</button>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- TIMELINE -->
+      <section class="arrange" aria-label="Tracks">
+        <div class="ruler-row">
+          <div class="head-spacer"></div>
+          <canvas id="ruler" height="28"></canvas>
+        </div>
+
+        <!-- VOCAL (AUDIO) TRACK -->
+        <div class="track" id="trackVocal">
+          <div class="thead">
+            <div class="tname">
+              <span class="tcolor vocal"></span>
+              <div>
+                <b>Vocal</b>
+                <span class="mono">AUDIO</span>
+              </div>
+            </div>
+            <div class="trow">
+              <button class="chip arm" id="vArm" aria-pressed="false" title="Arm for recording">● Arm</button>
+              <button class="chip" id="vMute" aria-pressed="false">M</button>
+              <button class="chip" id="vSolo" aria-pressed="false">S</button>
+              <button class="chip" id="vMon" aria-pressed="false" title="Hear your mic through the track (use headphones)">🎧</button>
+            </div>
+            <div class="trow">
+              <select id="micSelect" aria-label="Microphone"><option value="">No microphone</option></select>
+              <button class="chip" id="micConnect">Connect mic</button>
+            </div>
+            <div class="trow">
+              <div class="meter" title="Mic input"><i id="micMeter"></i></div>
+            </div>
+            <div class="trow sliders">
+              <label><span>Vol</span><input type="range" id="vVol" min="0" max="1.5" step="0.01" value="1" /></label>
+              <label><span>Pan</span><input type="range" id="vPan" min="-1" max="1" step="0.01" value="0" /></label>
+            </div>
+          </div>
+          <div class="lane" id="vLane">
+            <canvas id="vCanvas"></canvas>
+            <p class="lane-hint" id="vHint">Connect a mic, arm the track and press record.</p>
+          </div>
+        </div>
+
+        <!-- KEYS (MIDI) TRACK -->
+        <div class="track" id="trackKeys">
+          <div class="thead">
+            <div class="tname">
+              <span class="tcolor keys"></span>
+              <div>
+                <b>Keys</b>
+                <span class="mono">MIDI</span>
+              </div>
+            </div>
+            <div class="trow">
+              <button class="chip arm" id="kArm" aria-pressed="false" title="Arm for recording">● Arm</button>
+              <button class="chip" id="kMute" aria-pressed="false">M</button>
+              <button class="chip" id="kSolo" aria-pressed="false">S</button>
+              <button class="chip" id="kClear" title="Clear the notes">Clear</button>
+            </div>
+            <div class="trow">
+              <select id="kWave" aria-label="Synth sound">
+                <option value="sawtooth">Synth: saw</option>
+                <option value="square">Synth: square</option>
+                <option value="triangle" selected>Synth: soft</option>
+                <option value="sine">Synth: sine</option>
+              </select>
+              <select id="midiIn" aria-label="MIDI input"><option value="">MIDI in: none</option></select>
+            </div>
+            <div class="trow sliders">
+              <label><span>Vol</span><input type="range" id="kVol" min="0" max="1.5" step="0.01" value="0.8" /></label>
+              <label><span>Pan</span><input type="range" id="kPan" min="-1" max="1" step="0.01" value="0" /></label>
+            </div>
+          </div>
+          <div class="lane" id="kLane">
+            <canvas id="kCanvas"></canvas>
+            <p class="lane-hint" id="kHint">Arm, record, and play the keyboard below.</p>
+          </div>
+        </div>
+        <div class="playhead" id="playhead" aria-hidden="true"></div>
+      </section>
+
+      <!-- BOTTOM: CLOUD FX + KEYBOARD -->
+      <section class="dock">
+        <div class="panel fx" aria-label="Cloud auto-tune">
+          <div class="panel-head">
+            <div>
+              <p class="kicker">Vocal insert · cloud DAW</p>
+              <h2>Auto-<em>tune</em></h2>
+            </div>
+            <div class="ab" role="group" aria-label="Hear the vocal">
+              <button class="chip" id="abRaw" aria-pressed="true">Original</button>
+              <button class="chip" id="abTuned" aria-pressed="false" disabled>Tuned</button>
+            </div>
+          </div>
+          <div class="fx-grid">
+            <label class="field">
+              <span>Follow</span>
+              <select id="follow">
+                <option value="scale">A key and scale</option>
+                <option value="midi">The Keys track's notes</option>
+              </select>
+            </label>
+            <label class="field" id="keyField">
+              <span>Key</span>
+              <select id="key">
+                <option>C</option><option>C#</option><option>D</option><option>Eb</option><option>E</option><option>F</option>
+                <option>F#</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option>
+              </select>
+            </label>
+            <label class="field" id="scaleField">
+              <span>Scale</span>
+              <select id="scale">
+                <option value="major">Major</option>
+                <option value="minor">Minor</option>
+                <option value="harmonic-minor">Harmonic minor</option>
+                <option value="dorian">Dorian</option>
+                <option value="mixolydian">Mixolydian</option>
+                <option value="pentatonic">Pentatonic</option>
+                <option value="minor-pentatonic">Minor pentatonic</option>
+                <option value="blues">Blues</option>
+                <option value="chromatic">Chromatic</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Retune speed <b class="mono" id="speedOut">20 ms</b></span>
+              <input type="range" id="speed" min="0" max="200" step="1" value="20" />
+              <small><i>Robotic</i><i>Natural</i></small>
+            </label>
+            <label class="field">
+              <span>Amount <b class="mono" id="amountOut">100%</b></span>
+              <input type="range" id="amount" min="0" max="1" step="0.01" value="1" />
+            </label>
+            <label class="field">
+              <span>Transpose <b class="mono" id="transOut">0 st</b></span>
+              <input type="range" id="transpose" min="-12" max="12" step="1" value="0" />
+            </label>
+            <label class="field">
+              <span>Reverb <b class="mono" id="revOut">0%</b></span>
+              <input type="range" id="reverb" min="0" max="1" step="0.01" value="0" />
+            </label>
+          </div>
+          <div class="fx-actions">
+            <div class="presets" role="group" aria-label="Presets">
+              <button class="chip" data-preset="robot">Robot</button>
+              <button class="chip" data-preset="pop">Pop</button>
+              <button class="chip" data-preset="natural">Natural</button>
+            </div>
+            <button class="btn" id="tune" disabled><span>Tune in the cloud</span><i aria-hidden="true">→</i></button>
+          </div>
+          <ol class="log mono" id="log" aria-live="polite"></ol>
+          <details class="settings">
+            <summary>Cloud DAW address</summary>
+            <form id="cloudForm" class="trow">
+              <input id="cloudUrl" type="url" spellcheck="false" aria-label="Cloud DAW address" />
+              <button class="chip" type="submit">Use</button>
+            </form>
+          </details>
+        </div>
+
+        <div class="panel keys-panel" aria-label="Keyboard">
+          <div class="panel-head">
+            <div>
+              <p class="kicker">Keys track · on-screen keyboard</p>
+              <h2>Play <em>along</em></h2>
+            </div>
+            <div class="octave mono">
+              <button class="chip" id="octDown" aria-label="Octave down">Z ‹</button>
+              <span id="octLabel">C4</span>
+              <button class="chip" id="octUp" aria-label="Octave up">› X</button>
+            </div>
+          </div>
+          <div class="piano" id="piano" aria-label="Piano keyboard"></div>
+          <p class="fine mono">Keys: A W S E D F T G Y H U J K · Z / X octave · Space play · R record</p>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="studio.js"></script>
+  </body>
+</html>
