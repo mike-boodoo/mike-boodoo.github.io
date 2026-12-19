@@ -29,7 +29,7 @@ export function mountShell() {
   const here = location.pathname.replace(/index\.html$/, "");
   top.className = "top";
   top.innerHTML = `
-    <a class="logo" href="/engineers/">${LOGO}<span>Nanofax</span></a>
+    <a class="logo" href="/">${LOGO}<span>Nanofax</span></a>
     <nav aria-label="Sections">${SECTIONS.map(([href, label]) => `<a href="${href}"${here.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
     <div class="auth" id="auth"></div>`;
   if (backend.mode === "demo") {

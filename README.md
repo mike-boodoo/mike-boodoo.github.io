@@ -4,7 +4,7 @@ The Nanofax website. Static files, no build step.
 
 | Path | What it is |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | The landing page (currently the maintenance page; the full landing is in the commit before "Put site under maintenance"). |
+| `index.html`, `styles.css`, `app.js` | The landing page, with an Engineers section and links to the engineers and the web mixer. |
 | `engineers/` | **Find an engineer**: the marketplace of mixing and mastering engineers, with search and filters, and each engineer's page with a request form. |
 | `dashboard/` | Requests an artist has sent, requests sent to an engineer (accept, decline, start, deliver, complete), messages on each request, and the engineer's own listing. |
 | `mixer/` | **The web mixer**: joins a farwire session with an invite link or a short code, the same ones the plugin shows, or starts one and lets people in. |
