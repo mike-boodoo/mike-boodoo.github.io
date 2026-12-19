@@ -1,6 +1,71 @@
 # Nanofax
 
-Landing page for Nanofax, multiplayer audio bus routing. Static (index.html, styles.css, app.js) — no build step.
+The Nanofax website. Static files, no build step.
+
+| Path | What it is |
+|---|---|
+| `index.html`, `styles.css`, `app.js` | The landing page (currently the maintenance page; the full landing is in the commit before "Put site under maintenance"). |
+| `engineers/` | **Find an engineer**: the marketplace of mixing and mastering engineers, with search and filters, and each engineer's page with a request form. |
+| `dashboard/` | Requests an artist has sent, requests sent to an engineer (accept, decline, start, deliver, complete), messages on each request, and the engineer's own listing. |
+| `mixer/` | **The web mixer**: joins a farwire session with an invite link or a short code, the same ones the plugin shows, or starts one and lets people in. |
+| `assets/` | Shared styles, the top bar with Google sign-in (`shell.js`), the accounts and data layer (`backend.js`), and `config.js`. |
+| `supabase/schema.sql` | The database: tables and the row-level security that decides who can read and change what. |
+
+## The web mixer
+
+`mixer/` runs farwire's own session code in the browser: `mixer/pkg/` is the WebAssembly
+build of `web/` in [farwire-macos](https://github.com/mike-boodoo/farwire-macos), which
+compiles core's replica, CRDT, rooms and audio code unchanged. It talks to the relay over a
+WebSocket, the same `wss://` endpoint the plugin uses, so to the relay and to everyone in
+the session the browser is one more DAW.
+
+- **Join**: paste an invite link (in straight away) or a code like `482-913-0571` (the
+  host presses Let in in their farwire window). `/mixer/#join=<code or link>` fills it in;
+  the dashboard's "Open in web mixer" uses that.
+- **Start a session**: the browser hosts, claims a code on the relay, and lets people in.
+  An artist pastes the code into the plugin's Join box.
+- **Hear it**: every audio channel in the session, on a timeline at the song positions
+  they were recorded at, and live while a take is being recorded (live audio plays
+  without the shared effects until the take ends).
+- **Mix**: fader, pan, mute and solo per channel and a master fader. These are yours
+  alone, kept in this browser.
+- **Shared with the session**: effects (gain, low-pass, high-pass) and each channel's
+  print level are signed changes in the session. Everyone's DAW applies them.
+- **Export**: the mix, or one channel as a stem, as a 24-bit 48 kHz WAV.
+
+A browser can only reach relays with a `wss://` (or `ws://`) address. farwire's public
+relay is one; a session on `127.0.0.1` or a plain `host:7447` relay can't be joined from
+the web until the host opens it to the internet ("Anyone (internet)" in the plugin).
+MIDI channels show on the timeline but aren't played in the browser yet.
+
+To rebuild `mixer/pkg/` after core changes, from farwire-macos: `web/build.sh <path to this repo>/mixer/pkg`.
+
+## Accounts and the marketplace
+
+With `assets/config.js` empty, the site runs in **demo mode**: sign-in asks for a name,
+and listings, requests and messages are kept in this browser's storage only. Three
+sample listings, labelled as samples, show what listings look like. A banner says so on
+every page.
+
+To go live with Google sign-in and shared data, connect a Supabase project (the free
+plan is enough to start):
+
+1. Create a project at supabase.com.
+2. In its **SQL editor**, run `supabase/schema.sql`.
+3. In Google Cloud console, **APIs & Services → Credentials → Create OAuth client ID**,
+   type "Web application". Add the authorized redirect URI
+   `https://<your project ref>.supabase.co/auth/v1/callback` (Supabase shows it on the
+   Google provider page).
+4. In Supabase, **Authentication → Sign In / Providers → Google**: turn it on and paste
+   the client ID and secret.
+5. **Authentication → URL Configuration**: Site URL `https://mike-boodoo.github.io`, and
+   add `https://mike-boodoo.github.io/**` to the redirect URLs.
+6. Put the project URL and its **anon public** key in `assets/config.js`. Both are meant
+   to be public: what they can do is limited by the row-level security in the schema.
+
+Not built yet: payments (e.g. Stripe Connect, so artists pay through the site and
+engineers get paid out), reviews and ratings, file uploads for stems and deliveries
+(deliveries are a link for now), and email notifications for new requests.
 
 ## GitHub Pages
 
