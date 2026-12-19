@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard · Nanofax</title>
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <style>
+      .req { display: grid; gap: 12px; }
+      .req header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+      .req .notes { white-space: pre-wrap; font-size: 14px; }
+      .thread { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; }
+      .msg { font-size: 14px; }
+      .msg b { font-weight: 500; }
+      .code-row input { font-family: var(--mono); max-width: 340px; }
+    </style>
+  </head>
+  <body>
+    <header id="top"></header>
+    <main class="wrap">
+      <div class="head">
+        <div>
+          <h1>Your <em>dashboard</em></h1>
+          <p class="muted">Requests you've sent, requests sent to you, and your engineer listing.</p>
+        </div>
+      </div>
+      <div id="signedout" class="empty" hidden>
+        <p style="margin-bottom: 14px">Sign in to see your requests and manage your listing.</p>
+        <button class="btn" id="signin2">Sign in with Google</button>
+      </div>
+      <div id="app" hidden>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="requests">Requests I've sent</button>
+          <button role="tab" data-tab="incoming">Requests to me</button>
+          <button role="tab" data-tab="listing">My engineer listing</button>
+        </div>
+        <section data-panel="requests"></section>
+        <section data-panel="incoming"></section>
+        <section data-panel="listing">
+          <form id="listing" class="form two card">
+            <label class="full">Published
+              <select name="published"><option value="true">Yes: show me in Find an engineer</option><option value="false">No: hidden</option></select>
+            </label>
+            <label>Name or studio<input name="display_name" required maxlength="80" /></label>
+            <label>Based in<input name="location" maxlength="80" placeholder="City, country" /></label>
+            <label class="full">Headline<input name="headline" maxlength="140" placeholder="What you're best at, in one line" /></label>
+            <label class="full">About you<textarea name="bio" maxlength="4000"></textarea></label>
+            <fieldset class="full" style="border:0;padding:0;margin:0">
+              <label style="margin-bottom:8px">Services</label>
+              <div class="chips" id="services"></div>
+            </fieldset>
+            <label>Genres<input name="genres" placeholder="Hip-hop, R&B, Pop" /></label>
+            <label>DAWs you work in<input name="daws" placeholder="Ableton Live, Pro Tools" /></label>
+            <label>Mix price per song (USD)<input name="price_mix" type="number" min="0" step="1" /></label>
+            <label>Master price per song (USD)<input name="price_master" type="number" min="0" step="1" /></label>
+            <label>Turnaround (days)<input name="turnaround_days" type="number" min="1" max="120" step="1" /></label>
+            <label>Links to your work, one per line<textarea name="links" style="min-height:60px" placeholder="https://"></textarea></label>
+            <div class="full row"><button class="btn grad" type="submit">Save listing</button><a class="btn ghost" id="view" hidden>View my page</a></div>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <script type="module">
+      import { backend, SERVICES, STATUSES } from "/assets/backend.js";
+      import { mountShell, esc, money, toast } from "/assets/shell.js";
+      mountShell();
+      document.getElementById("signin2").onclick = () => backend.signIn();
+
+      /* ---- tabs ---- */
+      const tabs = [...document.querySelectorAll("[data-tab]")];
+      const show = (name) => {
+        if (!tabs.some((t) => t.dataset.tab === name)) name = "requests";
+        tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === name));
+        document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== name));
+        history.replaceState(null, "", `#${name}`);
+      };
+      tabs.forEach((t) => (t.onclick = () => show(t.dataset.tab)));
+
+      /* ---- requests ---- */
+      const mixerLink = (code) => `/mixer/#join=${encodeURIComponent(code)}`;
+
+      function actions(r, role) {
+        const a = [];
+        if (role === "engineer") {
+          if (r.status === "pending") a.push(["accepted", "Accept", "grad"], ["declined", "Decline", "danger"]);
+          if (r.status === "accepted") a.push(["in_progress", "Start working", ""]);
+          if (r.status === "in_progress" || r.status === "accepted") a.push(["delivered", "Mark delivered", "ghost"]);
+        } else {
+          if (r.status === "pending" || r.status === "accepted") a.push(["cancelled", "Cancel request", "danger"]);
+          if (r.status === "delivered") a.push(["completed", "Approve and complete", "grad"]);
+        }
+        return a;
+      }
+
+      function requestCard(r, role) {
+        const other = role === "engineer" ? `from ${esc(r.artist_name)}` : `to ${esc(r.engineer_name)}`;
+        const el = document.createElement("article");
+        el.className = "card req";
+        el.innerHTML = `
+          <header><h3>${esc(r.song_title)}</h3><span class="muted small">${other} · ${esc(SERVICES[r.service] || r.service)}</span>
+            <span class="spacer"></span><span class="status ${esc(r.status)}">${esc(STATUSES[r.status] || r.status)}</span></header>
+          ${r.notes ? `<p class="notes muted">${esc(r.notes)}</p>` : ""}
+          <div class="row small muted">
+            ${r.budget != null ? `<span>Budget <span class="price">${money(r.budget)}</span></span>` : ""}
+            ${r.reference_url && /^https?:\/\//i.test(r.reference_url) ? `<a href="${esc(r.reference_url)}" target="_blank" rel="noopener noreferrer nofollow">Reference track ↗</a>` : ""}
+            ${r.delivery_url && /^https?:\/\//i.test(r.delivery_url) ? `<a href="${esc(r.delivery_url)}" target="_blank" rel="noopener noreferrer nofollow">Delivered files ↗</a>` : ""}
+          </div>
+          <div class="row code-row">
+            <input class="code" placeholder="Session code, e.g. 482-913-0571" value="${esc(r.session_code || "")}" aria-label="Session code" />
+            <button class="btn small ghost save-code">Save code</button>
+            <a class="btn small open" ${r.session_code ? "" : "hidden"} href="${r.session_code ? mixerLink(r.session_code) : "#"}">Open in web mixer</a>
+          </div>
+          <p class="small muted">${role === "engineer"
+            ? "Open the artist's session in the web mixer, or start one there and save its code here for the artist to join from their DAW."
+            : "Start a session in the farwire plugin and paste its code here. When your engineer knocks, press Let in."}</p>
+          <div class="row acts">${actions(r, role).map(([s, label, cls]) => `<button class="btn small ${cls}" data-status="${s}">${label}</button>`).join("")}
+            <span class="spacer"></span><button class="btn small ghost toggle">Messages</button></div>
+          <div class="thread" hidden>
+            <div class="msgs small muted">Loading…</div>
+            <form class="row send"><input name="body" placeholder="Write a message" maxlength="4000" required style="flex:1" /><button class="btn small">Send</button></form>
+          </div>`;
+
+        el.querySelector(".save-code").onclick = async () => {
+          const code = el.querySelector(".code").value.trim();
+          try {
+            await backend.updateRequest(r.id, { session_code: code || null });
+            const open = el.querySelector(".open");
+            open.hidden = !code;
+            open.href = mixerLink(code);
+            toast("Saved");
+          } catch (e) {
+            toast(e.message);
+          }
+        };
+        el.querySelectorAll("[data-status]").forEach(
+          (b) =>
+            (b.onclick = async () => {
+              const patch = { status: b.dataset.status };
+              if (patch.status === "delivered") {
+                const url = prompt("Link to the delivered files (Drive, Dropbox, WeTransfer…):", r.delivery_url || "https://");
+                if (url === null) return;
+                if (url && !/^https?:\/\//i.test(url)) return toast("That link should start with https://");
+                patch.delivery_url = url || null;
+              }
+              try {
+                await backend.updateRequest(r.id, patch);
+                load();
+              } catch (e) {
+                toast(e.message);
+              }
+            })
+        );
+        const thread = el.querySelector(".thread");
+        const loadMsgs = async () => {
+          const me = backend.user()?.id;
+          const msgs = await backend.messages(r.id);
+          const name = (id) => (id === me ? "You" : id === r.artist_id ? r.artist_name : r.engineer_name);
+          el.querySelector(".msgs").innerHTML = msgs.length
+            ? msgs.map((m) => `<div class="msg"><b>${esc(name(m.author_id))}</b> <span class="muted">${esc(m.body)}</span></div>`).join("")
+            : "No messages yet.";
+        };
+        el.querySelector(".toggle").onclick = () => {
+          thread.hidden = !thread.hidden;
+          if (!thread.hidden) loadMsgs().catch((e) => toast(e.message));
+        };
+        el.querySelector(".send").onsubmit = async (ev) => {
+          ev.preventDefault();
+          const input = ev.target.body;
+          try {
+            await backend.sendMessage(r.id, input.value.trim());
+            input.value = "";
+            loadMsgs();
+          } catch (e) {
+            toast(e.message);
+          }
+        };
+        return el;
+      }
+
+      async function load() {
+        const { asArtist, asEngineer } = await backend.myRequests();
+        const fill = (panel, rows, role, empty) => {
+          const el = document.querySelector(`[data-panel="${panel}"]`);
+          el.replaceChildren(...rows.map((r) => requestCard(r, role)));
+          el.classList.add("stack");
+          if (!rows.length) el.innerHTML = `<div class="empty">${empty}</div>`;
+        };
+        fill("requests", asArtist, "artist", `You haven't sent any requests. <a href="/engineers/">Find an engineer</a>.`);
+        fill("incoming", asEngineer, "engineer", `No requests to you yet. Publish your listing so artists can find you.`);
+      }
+
+      /* ---- listing ---- */
+      const servicesEl = document.getElementById("services");
+      servicesEl.innerHTML = Object.entries(SERVICES)
+        .map(([k, v]) => `<label class="chip" style="cursor:pointer"><input type="checkbox" value="${k}" style="width:auto;margin:0 6px 0 0;vertical-align:-1px">${v}</label>`)
+        .join("");
+      servicesEl.onchange = (e) => e.target.closest("label").classList.toggle("on", e.target.checked);
+      const form = document.getElementById("listing");
+      const list = (s) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+      const num = (v) => (v === "" ? null : Number(v));
+
+      async function loadListing() {
+        const u = backend.user();
+        const e = (await backend.myEngineer()) || { display_name: u.name, published: false, services: [] };
+        for (const k of ["display_name", "location", "headline", "bio", "price_mix", "price_master", "turnaround_days"]) form[k].value = e[k] ?? "";
+        form.published.value = String(!!e.published);
+        form.genres.value = (e.genres || []).join(", ");
+        form.daws.value = (e.daws || []).join(", ");
+        form.links.value = (e.links || []).join("\n");
+        servicesEl.querySelectorAll("input").forEach((i) => {
+          i.checked = (e.services || []).includes(i.value);
+          i.closest("label").classList.toggle("on", i.checked);
+        });
+        const view = document.getElementById("view");
+        view.hidden = !e.id;
+        view.href = `/engineers/profile.html?id=${encodeURIComponent(u.id)}`;
+      }
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const services = [...servicesEl.querySelectorAll("input:checked")].map((i) => i.value);
+        if (!services.length) return toast("Pick at least one service.");
+        const links = list(form.links.value);
+        if (links.some((l) => !/^https?:\/\//i.test(l))) return toast("Links should start with https://");
+        try {
+          await backend.saveEngineer({
+            display_name: form.display_name.value.trim(),
+            location: form.location.value.trim(),
+            headline: form.headline.value.trim(),
+            bio: form.bio.value.trim(),
+            services,
+            genres: list(form.genres.value),
+            daws: list(form.daws.value),
+            price_mix: num(form.price_mix.value),
+            price_master: num(form.price_master.value),
+            turnaround_days: num(form.turnaround_days.value),
+            links,
+            published: form.published.value === "true",
+          });
+          toast("Listing saved");
+          loadListing();
+        } catch (e) {
+          toast(e.message);
+        }
+      };
+
+      /* ---- signed in or not ---- */
+      async function render(u) {
+        document.getElementById("signedout").hidden = !!u;
+        document.getElementById("app").hidden = !u;
+        if (!u) return;
+        show(location.hash.slice(1));
+        await Promise.all([load(), loadListing()]).catch((e) => toast(e.message));
+      }
+      render(backend.user());
+      backend.onAuth(render);
+    </script>
+  </body>
+</html>

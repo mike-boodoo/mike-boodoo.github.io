@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Find a mix or mastering engineer · Nanofax</title>
+    <meta name="description" content="Find audio engineers to mix and master your songs, then work together live from your DAW." />
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/site.css" />
+  </head>
+  <body>
+    <header id="top"></header>
+    <main class="wrap">
+      <div class="head">
+        <div>
+          <h1>Find your <em>engineer</em></h1>
+          <p class="muted">Mixing and mastering engineers who work with you live in your session. Send a request, share your session code, and they hear your tracks in their mixer while you play.</p>
+        </div>
+        <a class="btn ghost" href="/dashboard/#listing">List yourself as an engineer</a>
+      </div>
+
+      <div class="row" style="margin-bottom: 20px">
+        <input id="q" type="search" placeholder="Search genre, DAW, city, name…" style="flex: 1; min-width: 220px" />
+        <select id="service" style="width: auto">
+          <option value="">All services</option>
+        </select>
+      </div>
+
+      <div id="list" class="grid" aria-live="polite"></div>
+    </main>
+
+    <script type="module">
+      import { backend, SERVICES } from "/assets/backend.js";
+      import { mountShell, esc, money } from "/assets/shell.js";
+      mountShell();
+
+      const sel = document.getElementById("service");
+      for (const [k, v] of Object.entries(SERVICES)) sel.add(new Option(v, k));
+      const params = new URLSearchParams(location.search);
+      document.getElementById("q").value = params.get("q") || "";
+      sel.value = params.get("service") || "";
+
+      const card = (e) => {
+        const from = [e.price_mix, e.price_master].filter((x) => x != null && x !== "");
+        return `<a class="card" href="/engineers/profile.html?id=${encodeURIComponent(e.id)}">
+          <h3>${esc(e.display_name)}</h3>
+          <p class="muted small">${esc(e.headline || "")}</p>
+          <div class="chips" style="margin:14px 0">${(e.services || []).map((s) => `<span class="chip on">${esc(SERVICES[s] || s)}</span>`).join("")}
+            ${(e.genres || []).slice(0, 4).map((g) => `<span class="chip">${esc(g)}</span>`).join("")}</div>
+          <div class="row small muted">
+            ${from.length ? `<span class="price">from ${money(Math.min(...from.map(Number)))}</span>` : ""}
+            ${e.turnaround_days ? `<span>· ${esc(e.turnaround_days)} day turnaround</span>` : ""}
+            ${e.location ? `<span class="spacer"></span><span>${esc(e.location)}</span>` : ""}
+          </div>
+        </a>`;
+      };
+
+      let timer;
+      async function refresh() {
+        const q = document.getElementById("q").value.trim();
+        const service = sel.value;
+        const url = new URL(location.href);
+        q ? url.searchParams.set("q", q) : url.searchParams.delete("q");
+        service ? url.searchParams.set("service", service) : url.searchParams.delete("service");
+        history.replaceState(null, "", url);
+        const list = document.getElementById("list");
+        try {
+          const rows = await backend.listEngineers({ q, service });
+          list.innerHTML = rows.length ? rows.map(card).join("") : `<div class="empty" style="grid-column:1/-1">No engineers match that yet.</div>`;
+        } catch (e) {
+          list.innerHTML = `<div class="banner bad" style="grid-column:1/-1">Couldn't load engineers: ${esc(e.message)}</div>`;
+        }
+      }
+      document.getElementById("q").oninput = () => (clearTimeout(timer), (timer = setTimeout(refresh, 200)));
+      sel.onchange = refresh;
+      refresh();
+    </script>
+  </body>
+</html>

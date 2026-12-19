@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Public sessions · Nanofax</title>
+    <meta name="description" content="Find a public farwire session to join: search by genre, tempo, DAW or who they're looking for." />
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <style>
+      .session .meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+      .session .code { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+      .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
+    </style>
+  </head>
+  <body>
+    <header id="top"></header>
+    <main class="wrap">
+      <div class="head">
+        <div>
+          <h1>Public <em>sessions</em></h1>
+          <p class="muted">Sessions their hosts have made public, open right now. Ask to join from the web mixer, or paste the code into the farwire plugin. The host lets you in or not.</p>
+        </div>
+        <a class="btn ghost" href="#how">How to list yours</a>
+      </div>
+      <form class="row" id="search" style="margin-bottom: 20px">
+        <input id="q" type="search" placeholder="Genre, tempo, DAW, looking for vocals…" style="flex: 1; min-width: 220px" />
+        <button class="btn">Search</button>
+      </form>
+      <div id="note" class="banner info" hidden></div>
+      <div id="list" class="grid" aria-live="polite"></div>
+
+      <section id="how" class="card" style="margin-top: 40px">
+        <h2 style="margin-bottom: 8px">List your session</h2>
+        <p class="muted small">
+          In the farwire plugin, start a session, then under <b>Visibility</b> in the Meeting choose <b>Public</b> and give it a title and tags.
+          In the web mixer, start a session and switch it to Public. It stays listed while you're connected and leaves the list when you go,
+          or when you switch back to Private. Anyone can ask to join a public session, so you may get requests from people you don't know:
+          you decide who comes in.
+        </p>
+      </section>
+    </main>
+
+    <script type="module">
+      import { mountShell, esc, toast } from "/assets/shell.js";
+      import { RELAY } from "/assets/config.js";
+      mountShell();
+
+      // The relay the web mixer uses (its Relay setting, else farwire's public one).
+      const relay = localStorage.getItem("farwire-web-relay") || RELAY;
+      // The relay answers GET /sessions on its web address: wss://host -> https://host.
+      const web = relay.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/$/, "");
+      // The link a code joins with, as the plugin writes it: farwire+wss://host/c/123-456-7890.
+      const codeLink = (code) => relay.replace(/^(wss?):\/\//i, (_, s) => `farwire+${s.toLowerCase()}://`).replace(/\/$/, "") + `/c/${code}`;
+      const ago = (s) => (s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`);
+
+      const list = document.getElementById("list");
+      const note = document.getElementById("note");
+      const q = document.getElementById("q");
+      q.value = new URLSearchParams(location.search).get("q") || "";
+
+      const card = (s) => `<article class="card session">
+          <h3>${esc(s.title)}</h3>
+          <div class="meta"><span><span class="live-dot"></span>open · listed ${esc(ago(s.listed_secs))}</span>
+            <span>hosted by ${esc(s.host_name || s.host)}</span><span>${s.people} ${s.people === 1 ? "person" : "people"}</span></div>
+          ${s.tags.length ? `<div class="chips" style="margin-bottom:14px">${s.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
+          <div class="row">
+            <a class="btn small" href="/mixer/#join=${encodeURIComponent(codeLink(s.code))}">Ask to join in the web mixer</a>
+            <button class="btn small ghost" data-code="${esc(s.code)}" title="Paste into the farwire plugin's Join box">Copy code</button>
+            <span class="code">${esc(s.code)}</span>
+          </div>
+        </article>`;
+
+      let seq = 0;
+      async function load() {
+        const mine = ++seq;
+        const query = q.value.trim();
+        const url = new URL(location.href);
+        query ? url.searchParams.set("q", query) : url.searchParams.delete("q");
+        history.replaceState(null, "", url);
+        const slow = setTimeout(() => {
+          note.hidden = false;
+          note.textContent = "Waking up the relay. On the free plan this can take up to a minute…";
+        }, 2500);
+        try {
+          const r = await fetch(`${web}/sessions?q=${encodeURIComponent(query)}`, { cache: "no-store" });
+          if (!r.ok) throw new Error(`the relay answered ${r.status}`);
+          const { sessions } = await r.json();
+          if (mine !== seq) return;
+          note.hidden = true;
+          list.innerHTML = sessions.length
+            ? sessions.map(card).join("")
+            : `<div class="empty" style="grid-column:1/-1">${query ? "No public sessions match." : "No public sessions right now."} Hosts can make theirs public from the plugin or the web mixer.</div>`;
+          list.querySelectorAll("[data-code]").forEach((b) => (b.onclick = () => navigator.clipboard.writeText(b.dataset.code).then(() => toast("Code copied: paste it into the plugin's Join box"))));
+        } catch (e) {
+          if (mine !== seq) return;
+          note.hidden = false;
+          note.className = "banner bad";
+          note.textContent = `Couldn't load public sessions from the relay (${e.message}). If the relay hasn't been updated yet, it doesn't list sessions.`;
+          list.innerHTML = "";
+        } finally {
+          clearTimeout(slow);
+        }
+      }
+      document.getElementById("search").onsubmit = (e) => (e.preventDefault(), load());
+      load();
+      // Listings come and go with their hosts: refresh while the page is open.
+      setInterval(() => document.visibilityState === "visible" && load(), 30000);
+    </script>
+  </body>
+</html>

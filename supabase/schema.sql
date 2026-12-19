@@ -1,0 +1,142 @@
+-- Nanofax accounts and marketplace: run once in the Supabase SQL editor.
+--
+-- Everything the site's anon key can do is decided here by row-level security:
+--   profiles  : everyone can read names; you can change only your own.
+--   engineers : published listings are public; you write only your own listing.
+--   requests  : only the artist and the engineer on a request can see it. The artist
+--               creates it; either side can update it, but nobody can move it to
+--               other people, and only the allowed status changes go through.
+--   messages  : only the two people on the request can read or write them.
+
+-- ---------------------------------------------------------------- profiles
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  display_name text not null default 'Someone' check (char_length(display_name) between 1 and 80),
+  avatar_url text,
+  created_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+create policy "names are public" on public.profiles for select using (true);
+create policy "edit own profile" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+
+-- A profile for each new account, named from Google.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, display_name, avatar_url)
+  values (
+    new.id,
+    left(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', split_part(new.email, '@', 1), 'Someone'), 80),
+    new.raw_user_meta_data ->> 'avatar_url'
+  )
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------- engineers
+create table if not exists public.engineers (
+  id uuid primary key references public.profiles (id) on delete cascade,
+  display_name text not null check (char_length(display_name) between 1 and 80),
+  headline text check (char_length(headline) <= 140),
+  bio text check (char_length(bio) <= 4000),
+  location text check (char_length(location) <= 80),
+  services text[] not null default '{}' check (services <@ array['mixing', 'mastering', 'mix_master', 'stem_mastering', 'vocal_production']),
+  genres text[] not null default '{}' check (cardinality(genres) <= 20),
+  daws text[] not null default '{}' check (cardinality(daws) <= 20),
+  price_mix integer check (price_mix >= 0),
+  price_master integer check (price_master >= 0),
+  turnaround_days integer check (turnaround_days between 1 and 120),
+  links text[] not null default '{}' check (cardinality(links) <= 10),
+  published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.engineers enable row level security;
+create policy "published listings are public" on public.engineers for select using (published or auth.uid() = id);
+create policy "create own listing" on public.engineers for insert with check (auth.uid() = id);
+create policy "edit own listing" on public.engineers for update using (auth.uid() = id) with check (auth.uid() = id);
+create policy "delete own listing" on public.engineers for delete using (auth.uid() = id);
+
+-- ---------------------------------------------------------------- requests
+create table if not exists public.requests (
+  id uuid primary key default gen_random_uuid(),
+  artist_id uuid not null references public.profiles (id) on delete cascade,
+  engineer_id uuid not null references public.engineers (id) on delete cascade,
+  song_title text not null check (char_length(song_title) between 1 and 120),
+  service text not null check (service in ('mixing', 'mastering', 'mix_master', 'stem_mastering', 'vocal_production')),
+  notes text check (char_length(notes) <= 4000),
+  reference_url text check (reference_url ~* '^https?://' and char_length(reference_url) <= 500),
+  budget integer check (budget >= 0),
+  -- A farwire short code (or invite link) for the session the two meet in.
+  session_code text check (char_length(session_code) <= 300),
+  delivery_url text check (delivery_url ~* '^https?://' and char_length(delivery_url) <= 500),
+  status text not null default 'pending'
+    check (status in ('pending', 'accepted', 'in_progress', 'delivered', 'completed', 'declined', 'cancelled')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (artist_id <> engineer_id)
+);
+create index if not exists requests_artist on public.requests (artist_id);
+create index if not exists requests_engineer on public.requests (engineer_id);
+alter table public.requests enable row level security;
+create policy "parties read requests" on public.requests for select using (auth.uid() in (artist_id, engineer_id));
+create policy "artists create requests" on public.requests for insert
+  with check (auth.uid() = artist_id and status = 'pending');
+create policy "parties update requests" on public.requests for update
+  using (auth.uid() in (artist_id, engineer_id)) with check (auth.uid() in (artist_id, engineer_id));
+
+-- Who may move a request where. Everything else about a request is fixed once sent,
+-- except the session code and the delivery link.
+create or replace function public.guard_request_update() returns trigger
+language plpgsql as $$
+declare
+  me uuid := auth.uid();
+begin
+  if new.artist_id <> old.artist_id or new.engineer_id <> old.engineer_id
+     or new.song_title <> old.song_title or new.service <> old.service
+     or new.notes is distinct from old.notes or new.reference_url is distinct from old.reference_url
+     or new.budget is distinct from old.budget or new.created_at <> old.created_at then
+    raise exception 'only the status, session code and delivery link can change';
+  end if;
+  if new.delivery_url is distinct from old.delivery_url and me <> old.engineer_id then
+    raise exception 'only the engineer can set the delivery link';
+  end if;
+  if new.status <> old.status then
+    if not (
+      (me = old.engineer_id and (old.status, new.status) in (
+        ('pending', 'accepted'), ('pending', 'declined'), ('accepted', 'in_progress'),
+        ('accepted', 'delivered'), ('in_progress', 'delivered'))) or
+      (me = old.artist_id and (old.status, new.status) in (
+        ('pending', 'cancelled'), ('accepted', 'cancelled'), ('delivered', 'completed')))
+    ) then
+      raise exception 'that status change is not allowed';
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists requests_guard on public.requests;
+create trigger requests_guard before update on public.requests for each row execute function public.guard_request_update();
+
+create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
+begin new.updated_at := now(); return new; end $$;
+drop trigger if exists engineers_touch on public.engineers;
+create trigger engineers_touch before update on public.engineers for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------- messages
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.requests (id) on delete cascade,
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_request on public.messages (request_id, created_at);
+alter table public.messages enable row level security;
+create policy "parties read messages" on public.messages for select using (
+  exists (select 1 from public.requests r where r.id = request_id and auth.uid() in (r.artist_id, r.engineer_id)));
+create policy "parties write messages" on public.messages for insert with check (
+  auth.uid() = author_id
+  and exists (select 1 from public.requests r where r.id = request_id and auth.uid() in (r.artist_id, r.engineer_id)));

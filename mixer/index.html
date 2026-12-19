@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Web mixer · Nanofax</title>
+    <meta name="description" content="Join a farwire session from your browser with an invite link or code, and mix the tracks live." />
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <link rel="stylesheet" href="mixer.css" />
+  </head>
+  <body>
+    <header id="top"></header>
+    <main class="wrap" style="max-width: 1400px">
+      <!-- Connect -->
+      <section id="connect">
+        <div class="head">
+          <div>
+            <h1>Web <em>mixer</em></h1>
+            <p class="muted">Paste the invite link or code from the farwire plugin and you're in the session: every track the producer sends shows up here, live while they record and in full quality when they stop. Effects you add are shared, so they hear your changes in their DAW.</p>
+          </div>
+        </div>
+        <div class="connect-grid">
+          <form class="card form" id="joinForm">
+            <h2>Join a session</h2>
+            <label>Invite link or code<input id="joinInput" placeholder="farwire+wss://… or 482-913-0571" autocomplete="off" spellcheck="false" required /></label>
+            <label>Your name<input id="nameInput" maxlength="60" placeholder="Shown to everyone in the session" /></label>
+            <button class="btn grad" type="submit" id="joinBtn">Join</button>
+            <p class="small muted">With a code, the host lets you in from their plugin. With an invite link you're in straight away.</p>
+          </form>
+          <form class="card form" id="hostForm">
+            <h2>Start a session</h2>
+            <label>Session name<input id="roomName" maxlength="80" placeholder="e.g. Midnight — mix v1" /></label>
+            <button class="btn ghost" type="submit" id="hostBtn">Start and get a code</button>
+            <p class="small muted">Give the code to the artist. They paste it into the farwire plugin's Join box, and you press Let in here.</p>
+          </form>
+        </div>
+        <details class="small muted" style="margin-top: 16px">
+          <summary>Relay</summary>
+          <p style="margin: 10px 0 6px">Sessions meet at a relay. Browsers can reach relays with a <span class="mono">wss://</span> address; links name their own.</p>
+          <input id="relayInput" class="mono" style="max-width: 420px" />
+        </details>
+        <div id="connectMsg" class="banner info" hidden style="margin-top: 16px"></div>
+      </section>
+
+      <!-- Session -->
+      <section id="session" hidden>
+        <div class="session-bar card">
+          <div class="sb-main">
+            <div class="row"><h2 id="roomTitle">Session</h2><span id="roomId" class="mono muted"></span><span id="conn" class="status">connecting</span></div>
+            <div class="row small muted" id="shareRow"></div>
+          </div>
+          <div class="people" id="people"></div>
+          <button class="btn small ghost" id="leaveBtn">Leave</button>
+        </div>
+        <div id="visibility" class="card visibility" hidden>
+          <div class="row">
+            <b>Visibility</b>
+            <label class="row small"><input type="radio" name="vis" value="private" checked style="width:auto" /> Private</label>
+            <label class="row small"><input type="radio" name="vis" value="public" style="width:auto" /> Public</label>
+            <span class="small muted" id="visNote">Only people you give the link or code to can join.</span>
+          </div>
+          <div class="row" id="visFields" hidden style="margin-top: 10px">
+            <input id="pubTitle" maxlength="80" placeholder="Title people see when they search" style="flex: 1; min-width: 200px" />
+            <input id="pubTags" maxlength="240" placeholder="Tags: lo-fi, 85 BPM, looking for vocals" style="flex: 1; min-width: 200px" />
+          </div>
+        </div>
+        <div id="sessionMsg" class="banner" hidden></div>
+        <div id="knocks"></div>
+
+        <div class="transport card">
+          <button class="btn small ghost" id="rew" title="Back to the start (Home)">⏮</button>
+          <button class="btn small" id="play" title="Play / stop (Space)">▶ Play</button>
+          <span class="mono pos" id="pos">0:00.000</span>
+          <label class="row small" style="gap: 6px; color: var(--ink)"><input type="checkbox" id="live" checked style="width: auto" /> Hear live recording</label>
+          <span class="spacer"></span>
+          <button class="btn small ghost" id="exportMix">Export mix (WAV)</button>
+        </div>
+
+        <div class="timeline card" id="timeline">
+          <div class="ruler" id="ruler"></div>
+          <div id="lanes"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+
+        <div class="mixer" id="mixer"></div>
+      </section>
+    </main>
+    <script type="module" src="mixer.js"></script>
+  </body>
+</html>

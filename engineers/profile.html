@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Engineer · Nanofax</title>
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <style>
+      .profile { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
+      @media (max-width: 860px) { .profile { grid-template-columns: 1fr; } }
+      .prices { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-size: 14px; }
+      .bio { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <header id="top"></header>
+    <main class="wrap">
+      <p class="small" style="margin-bottom: 18px"><a class="muted" href="/engineers/">← All engineers</a></p>
+      <div id="body"></div>
+    </main>
+
+    <script type="module">
+      import { backend, SERVICES } from "/assets/backend.js";
+      import { mountShell, esc, money, toast } from "/assets/shell.js";
+      mountShell();
+
+      const id = new URLSearchParams(location.search).get("id");
+      const body = document.getElementById("body");
+      const e = id ? await backend.getEngineer(id).catch(() => null) : null;
+      if (!e) {
+        body.innerHTML = `<div class="empty">That engineer isn't listed.</div>`;
+      } else {
+        document.title = `${e.display_name} · Nanofax`;
+        const links = (e.links || []).filter((l) => /^https?:\/\//i.test(l));
+        body.innerHTML = `
+          <div class="profile">
+            <section class="stack">
+              <h1>${esc(e.display_name)}</h1>
+              <p class="muted">${esc(e.headline || "")}</p>
+              <div class="chips">${(e.services || []).map((s) => `<span class="chip on">${esc(SERVICES[s] || s)}</span>`).join("")}
+                ${(e.genres || []).map((g) => `<span class="chip">${esc(g)}</span>`).join("")}</div>
+              ${e.bio ? `<div class="card"><h3 style="margin-bottom:8px">About</h3><p class="bio muted">${esc(e.bio)}</p></div>` : ""}
+              <div class="card">
+                <h3 style="margin-bottom:12px">Rates</h3>
+                <div class="prices">
+                  ${e.price_mix != null && e.price_mix !== "" ? `<span>Mix, per song</span><span class="price">${money(e.price_mix)}</span>` : ""}
+                  ${e.price_master != null && e.price_master !== "" ? `<span>Master, per song</span><span class="price">${money(e.price_master)}</span>` : ""}
+                  ${e.turnaround_days ? `<span>Turnaround</span><span class="price">${esc(e.turnaround_days)} days</span>` : ""}
+                  ${e.location ? `<span>Based in</span><span>${esc(e.location)}</span>` : ""}
+                  ${(e.daws || []).length ? `<span>Works in</span><span>${esc(e.daws.join(", "))}</span>` : ""}
+                </div>
+              </div>
+              ${links.length ? `<div class="card"><h3 style="margin-bottom:8px">Work</h3>${links.map((l) => `<p><a href="${esc(l)}" target="_blank" rel="noopener noreferrer nofollow">${esc(l)}</a></p>`).join("")}</div>` : ""}
+            </section>
+
+            <aside class="card">
+              <h2 style="margin-bottom:6px">Request a ${(e.services || []).includes("mixing") ? "mix" : "master"}</h2>
+              <p class="muted small" style="margin-bottom:16px">The engineer gets your request on their dashboard. Once they accept, you meet in a live session: share the code from the farwire plugin in your DAW and they hear your tracks in their mixer.</p>
+              <form id="req" class="form">
+                <label>Song title<input name="song_title" required maxlength="120" /></label>
+                <label>Service<select name="service">${(e.services || Object.keys(SERVICES)).map((s) => `<option value="${esc(s)}">${esc(SERVICES[s] || s)}</option>`).join("")}</select></label>
+                <label>What you're after<textarea name="notes" maxlength="4000" placeholder="Vibe, references, how many tracks, deadline…"></textarea></label>
+                <label>Reference track link (optional)<input name="reference_url" type="url" placeholder="https://" /></label>
+                <label>Budget in USD (optional)<input name="budget" type="number" min="0" step="1" /></label>
+                <label>Session code (optional)<input name="session_code" placeholder="482-913-0571" maxlength="300" /><span class="small muted">From the farwire plugin's window. You can add it later.</span></label>
+                <button class="btn grad" type="submit" id="send">Send request</button>
+              </form>
+            </aside>
+          </div>`;
+        const form = document.getElementById("req");
+        form.onsubmit = async (ev) => {
+          ev.preventDefault();
+          if (!backend.user()) {
+            await backend.signIn();
+            if (!backend.user()) return;
+          }
+          const f = new FormData(form);
+          const btn = document.getElementById("send");
+          btn.disabled = true;
+          try {
+            await backend.createRequest({
+              engineer_id: e.id,
+              song_title: f.get("song_title").trim(),
+              service: f.get("service"),
+              notes: f.get("notes").trim(),
+              reference_url: f.get("reference_url").trim() || null,
+              budget: f.get("budget") ? Number(f.get("budget")) : null,
+              session_code: f.get("session_code").trim() || null,
+            });
+            location.href = "/dashboard/#requests";
+          } catch (err) {
+            toast(err.message);
+            btn.disabled = false;
+          }
+        };
+      }
+    </script>
+  </body>
+</html>
