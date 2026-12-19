@@ -140,6 +140,12 @@ class Link {
       this.backoff = Math.min(this.backoff * 2, 15000);
     };
   }
+  /** Sends now if connected; false if not. */
+  send(bytes) {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    this.ws.send(bytes);
+    return true;
+  }
   tick() {
     if (!this.ws || this.ws.readyState !== 1) return;
     const out = this.session.tick(myName());
@@ -197,9 +203,15 @@ async function host(name) {
 function enter(session, code) {
   connectMsg("");
   ensureAudio();
-  S = { session, code, st: null, version: "", nameSent: null, status: "connecting" };
+  S = { session, code, st: null, version: "", nameSent: null, status: "connecting", listed: null, listedAt: 0 };
+  // Every session starts private.
+  document.querySelector('input[name="vis"][value="private"]').checked = true;
+  $("pubTitle").value = "";
+  $("visFields").hidden = true;
   S.link = new Link(session, (state, detail) => {
     S.status = state;
+    // A public listing lasts as long as the connection it was sent on: send it again.
+    if (state === "connected" && S.listed) S.listed = null;
     renderConn(detail);
     refresh(true);
   });
@@ -809,6 +821,39 @@ $("timeline").onclick = (e) => {
   seek(((e.clientX - r.left) / r.width) * timelineLen);
 };
 
+/* ------------------------------------------------------------------ public or private */
+
+const isPublic = () => document.querySelector('input[name="vis"]:checked').value === "public";
+document.querySelectorAll('input[name="vis"]').forEach((r) => (r.onchange = () => ($("visFields").hidden = !isPublic())));
+$("pubTags").value = localStorage.getItem("farwire-web-tags") || "";
+$("pubTags").oninput = () => localStorage.setItem("farwire-web-tags", $("pubTags").value);
+
+/** Host: keeps the relay's public listing in step with the switch, title, tags and head count. */
+function keepListing() {
+  const st = S.st;
+  if (!st) return;
+  $("visibility").hidden = !st.isHost;
+  if (!st.isHost) return;
+  const people = st.members.filter((m) => !m.removed).length;
+  const want = isPublic() && S.code ? JSON.stringify([$("pubTitle").value.trim(), $("pubTags").value, myName(), people]) : null;
+  const note = $("visNote");
+  if (!isPublic()) note.textContent = "Only people you give the link or code to can join.";
+  else if (!S.code) note.textContent = "This session has no code on the relay, so it can't be listed.";
+  else if (S.listed) note.textContent = "Listed: anyone can find it on Public sessions and ask to join. You still let each person in.";
+  else note.textContent = "Listing…";
+  if (want === S.listed) return;
+  if (want && performance.now() - S.listedAt < 1000) return; // not on every keystroke
+  if (want) {
+    const frame = S.session.listingFrame(S.code, $("pubTitle").value, $("pubTags").value, myName());
+    if (frame && S.link.send(frame)) {
+      S.listed = want;
+      S.listedAt = performance.now();
+    }
+  } else if (S.link.send(S.session.unlistFrame())) {
+    S.listed = null;
+  }
+}
+
 /* ------------------------------------------------------------------ main loop */
 
 function refresh(force = false) {
@@ -835,7 +880,10 @@ setInterval(() => {
   if (!S) return;
   S.link.tick();
   refresh();
-  if (S.st) pumpLive();
+  if (S.st) {
+    pumpLive();
+    keepListing();
+  }
 }, 40);
 
 function frame() {

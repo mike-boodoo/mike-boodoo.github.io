@@ -5,6 +5,7 @@ The Nanofax website. Static files, no build step.
 | Path | What it is |
 |---|---|
 | `index.html`, `styles.css`, `app.js` | The landing page, with an Engineers section and links to the engineers and the web mixer. |
+| `sessions/` | **Public sessions**: the sessions their hosts made public, read live from the relay's `GET /sessions`, with search. Ask to join in the web mixer, or copy the code for the plugin. |
 | `engineers/` | **Find an engineer**: the marketplace of mixing and mastering engineers, with search and filters, and each engineer's page with a request form. |
 | `dashboard/` | Requests an artist has sent, requests sent to an engineer (accept, decline, start, deliver, complete), messages on each request, and the engineer's own listing. |
 | `mixer/` | **The web mixer**: joins a farwire session with an invite link or a short code, the same ones the plugin shows, or starts one and lets people in. |
@@ -32,6 +33,9 @@ the session the browser is one more DAW.
 - **Shared with the session**: effects (gain, low-pass, high-pass) and each channel's
   print level are signed changes in the session. Everyone's DAW applies them.
 - **Export**: the mix, or one channel as a stem, as a 24-bit 48 kHz WAV.
+- **Public or private**: a session started here is private. Switch it to Public, with a
+  title and tags, and it's listed on the relay while this tab stays connected: anyone
+  can find it on Public sessions (or in the plugin) and ask to join; you let each person in.
 
 A browser can only reach relays with a `wss://` (or `ws://`) address. farwire's public
 relay is one; a session on `127.0.0.1` or a plain `host:7447` relay can't be joined from

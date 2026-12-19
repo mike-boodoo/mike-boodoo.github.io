@@ -151,6 +151,43 @@ export class WebSession {
         return v1;
     }
     /**
+     * Host: the frame that makes this session public (listed on the relay with its code,
+     * a title and comma-separated tags) for as long as this connection lasts. Send it on
+     * the session's WebSocket, and again when something changes. `null` if not the host
+     * or the session hasn't loaded.
+     * @param {string} code
+     * @param {string} title
+     * @param {string} tags
+     * @param {string} host_name
+     * @returns {Uint8Array | undefined}
+     */
+    listingFrame(code, title, tags, host_name) {
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passStringToWasm0(code, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(title, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(tags, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passStringToWasm0(host_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.websession_listingFrame(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        let v5;
+        if (ret[0] !== 0) {
+            v5 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v5;
+    }
+    /**
      * What to send right after the WebSocket opens: the room's Hello, then everything
      * this browser has authored (the relay stores each frame once, so resending is safe).
      * @returns {Uint8Array}
@@ -339,6 +376,16 @@ export class WebSession {
         return v2;
     }
     /**
+     * Takes this connection's public listing down (the session is private again).
+     * @returns {Uint8Array}
+     */
+    unlistFrame() {
+        const ret = wasm.websession_unlistFrame(this.__wbg_ptr);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Changes whenever anything the page shows may have changed.
      * @returns {string}
      */
@@ -380,6 +427,20 @@ export function actorOf(secret) {
     } finally {
         wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
     }
+}
+
+/**
+ * One-shot request for the relay's public sessions matching `query`.
+ * @param {string} query
+ * @returns {Uint8Array}
+ */
+export function browseFrame(query) {
+    const ptr0 = passStringToWasm0(query, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.browseFrame(ptr0, len0);
+    var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v2;
 }
 
 /**

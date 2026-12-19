@@ -56,6 +56,18 @@
           <div class="people" id="people"></div>
           <button class="btn small ghost" id="leaveBtn">Leave</button>
         </div>
+        <div id="visibility" class="card visibility" hidden>
+          <div class="row">
+            <b>Visibility</b>
+            <label class="row small"><input type="radio" name="vis" value="private" checked style="width:auto" /> Private</label>
+            <label class="row small"><input type="radio" name="vis" value="public" style="width:auto" /> Public</label>
+            <span class="small muted" id="visNote">Only people you give the link or code to can join.</span>
+          </div>
+          <div class="row" id="visFields" hidden style="margin-top: 10px">
+            <input id="pubTitle" maxlength="80" placeholder="Title people see when they search" style="flex: 1; min-width: 200px" />
+            <input id="pubTags" maxlength="240" placeholder="Tags: lo-fi, 85 BPM, looking for vocals" style="flex: 1; min-width: 200px" />
+          </div>
+        </div>
         <div id="sessionMsg" class="banner" hidden></div>
         <div id="knocks"></div>
 
