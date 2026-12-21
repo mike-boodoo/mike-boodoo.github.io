@@ -220,3 +220,52 @@ create table if not exists public.trials (
   started timestamptz not null default now()
 );
 alter table public.trials enable row level security;
+
+-- --------------------------------------------------- farwire licenses: paused access
+-- Access farwire paused: a license (`u:<account id>`, `k:<hash of a license key>`) or a
+-- computer (`m:<hash of its id>`). farwire's relay refuses it, closes its sessions within a
+-- minute, and the plugin locks and sends its person to /claim/, where signing in restores
+-- it (claim_access). A paused account is restored only by signing in to that account; a
+-- row with claimable = false can't be restored from the site at all.
+--
+-- To pause an account by its email:
+--   insert into public.revocations (target, reason)
+--   select 'u:' || id, 'We need you to sign in again.' from auth.users where email = 'someone@example.com'
+--   on conflict (target) do update set reason = excluded.reason, claimable = true,
+--     created = now(), restored_at = null, restored_by = null;
+-- A computer's id is in public.devices (machine), as 'm:' || machine.
+create table if not exists public.revocations (
+  target text primary key,
+  reason text not null default '',
+  claimable boolean not null default true,
+  created timestamptz not null default now(),
+  restored_at timestamptz,
+  restored_by uuid references auth.users (id) on delete set null
+);
+alter table public.revocations enable row level security;
+drop policy if exists "read own revocations" on public.revocations;
+create policy "read own revocations" on public.revocations for select using (target = 'u:' || auth.uid()::text);
+
+create or replace function public.claim_access(p_target text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  r public.revocations;
+begin
+  if auth.uid() is null then
+    raise exception 'sign in first';
+  end if;
+  select * into r from public.revocations where target = p_target and restored_at is null;
+  if not found then
+    return 'nothing to restore';
+  end if;
+  if p_target like 'u:%' and p_target <> 'u:' || auth.uid()::text then
+    raise exception 'sign in with the account farwire is signed in with';
+  end if;
+  if not r.claimable then
+    raise exception 'this can''t be restored from the site: contact farwire';
+  end if;
+  update public.revocations set restored_at = now(), restored_by = auth.uid() where target = p_target;
+  return 'restored';
+end $$;
+revoke all on function public.claim_access(text) from public;
+grant execute on function public.claim_access(text) to authenticated;

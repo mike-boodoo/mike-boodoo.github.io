@@ -75,7 +75,8 @@ after a new account's free month. With the project above set up:
 1. Run `supabase/schema.sql` again (it adds `plugin_links`, `subscriptions`, `devices`,
    `trials` and the two sign-in functions). `devices` and `trials` keep licensing strict:
    a license works on two computers at once, and each computer gets one free month,
-   whichever account signs in on it.
+   whichever account signs in on it. `revocations` and `claim_access` pause access remotely: farwire
+   locks and sends its person to `/claim/`, where signing in restores it.
 2. **Authentication → Sign In / Providers**: turn on **Email** (magic links) and
    **GitHub**. For GitHub, make an OAuth app at github.com/settings/developers with the
    callback `https://<your project ref>.supabase.co/auth/v1/callback`, and paste its
