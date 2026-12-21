@@ -140,3 +140,61 @@ create policy "parties read messages" on public.messages for select using (
 create policy "parties write messages" on public.messages for insert with check (
   auth.uid() = author_id
   and exists (select 1 from public.requests r where r.id = request_id and auth.uid() in (r.artist_id, r.engineer_id)));
+
+-- ---------------------------------------------------------------- farwire plugin: sign-in
+-- The plugin signs in through /link/: the page leaves Supabase's code here under a hash of
+-- the plugin's one-off state, and the plugin takes it (once, within 15 minutes) and swaps it
+-- for a session with the PKCE verifier only it has. No one reads the table directly.
+create extension if not exists pgcrypto with schema extensions;
+create table if not exists public.plugin_links (
+  state_hash text primary key,
+  code text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.plugin_links enable row level security;
+
+create or replace function public.link_plugin(state text, code text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if char_length(state) not between 20 and 100 or char_length(code) not between 8 and 500 then
+    raise exception 'not a farwire sign-in';
+  end if;
+  delete from plugin_links where created_at < now() - interval '15 minutes';
+  insert into plugin_links (state_hash, code) values (encode(digest(state, 'sha256'), 'hex'), code)
+  on conflict (state_hash) do nothing;
+end $$;
+
+create or replace function public.take_plugin_code(state text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare found text;
+begin
+  delete from plugin_links
+  where state_hash = encode(digest(state, 'sha256'), 'hex') and created_at > now() - interval '15 minutes'
+  returning code into found;
+  return found;
+end $$;
+revoke all on function public.link_plugin(text, text) from public;
+revoke all on function public.take_plugin_code(text) from public;
+grant execute on function public.link_plugin(text, text) to anon, authenticated;
+grant execute on function public.take_plugin_code(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------- farwire plans
+-- Subscriptions from the store (Lemon Squeezy), written only by farwire's relay with the
+-- service role key when the store calls its webhook. A checkout started from the plugin
+-- carries the account's id; otherwise the email links it.
+create table if not exists public.subscriptions (
+  id text primary key,
+  user_id uuid references auth.users (id) on delete set null,
+  user_email text,
+  status text not null,
+  variant_id bigint,
+  store_id bigint,
+  renews_at timestamptz,
+  ends_at timestamptz,
+  updated_at timestamptz
+);
+create index if not exists subscriptions_user on public.subscriptions (user_id);
+create index if not exists subscriptions_email on public.subscriptions (user_email);
+alter table public.subscriptions enable row level security;
+create policy "read own subscriptions" on public.subscriptions for select using (
+  auth.uid() = user_id or lower(auth.jwt() ->> 'email') = user_email);
