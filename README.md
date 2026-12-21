@@ -72,8 +72,10 @@ plan is enough to start):
 The farwire plugin signs in through `/link/` (email, Google or GitHub) and needs a plan
 after a new account's free month. With the project above set up:
 
-1. Run `supabase/schema.sql` again (it adds `plugin_links`, `subscriptions` and the two
-   sign-in functions).
+1. Run `supabase/schema.sql` again (it adds `plugin_links`, `subscriptions`, `devices`,
+   `trials` and the two sign-in functions). `devices` and `trials` keep licensing strict:
+   a license works on two computers at once, and each computer gets one free month,
+   whichever account signs in on it.
 2. **Authentication → Sign In / Providers**: turn on **Email** (magic links) and
    **GitHub**. For GitHub, make an OAuth app at github.com/settings/developers with the
    callback `https://<your project ref>.supabase.co/auth/v1/callback`, and paste its
@@ -86,6 +88,9 @@ after a new account's free month. With the project above set up:
    `https://farwire-relay.onrender.com/webhooks/lemonsqueezy` with a signing secret, for
    the `subscription_*` events, and set the same secret on the relay as
    `FARWIRE_LS_WEBHOOK_SECRET`.
+6. Also on the relay: `FARWIRE_LICENSE_SIGNING_KEY`, the key the plugin's license
+   answers are signed with (secret: only ever on the relay). Without it the plugin still
+   works, but it checks its license again each time a DAW opens it.
 
 Not built yet: payments (e.g. Stripe Connect, so artists pay through the site and
 engineers get paid out), reviews and ratings, file uploads for stems and deliveries

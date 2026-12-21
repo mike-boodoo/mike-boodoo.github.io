@@ -198,3 +198,25 @@ create index if not exists subscriptions_email on public.subscriptions (user_ema
 alter table public.subscriptions enable row level security;
 create policy "read own subscriptions" on public.subscriptions for select using (
   auth.uid() = user_id or lower(auth.jwt() ->> 'email') = user_email);
+
+-- ------------------------------------------------------- farwire licenses: computers
+-- Which computers each license is used on (a license is `u:<account id>` or
+-- `k:<hash of a license key>`; a computer is a hash of its own id, never the id itself),
+-- so one license works on only a few computers at once. Written and read only by farwire's
+-- relay with the service role key: no policies, so nobody else can see or change them.
+create table if not exists public.devices (
+  account text not null,
+  machine text not null,
+  last_seen timestamptz not null default now(),
+  primary key (account, machine)
+);
+alter table public.devices enable row level security;
+
+-- Which account had each computer's free month: one free month per computer, whichever
+-- account asks. Only farwire's relay reads and writes it.
+create table if not exists public.trials (
+  machine text primary key,
+  account text not null,
+  started timestamptz not null default now()
+);
+alter table public.trials enable row level security;
