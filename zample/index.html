@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Offcut sample library</title>
+<title>Zample sample library</title>
 <meta name="description" content="A working music sample library in the browser, similar in kind to Splice. Browse loops and one-shots, preview them in your project's tempo and key, find sounds that are acoustically similar, spend demo credits to license them, layer loops in a stack and save WAV files. Bold coral header with coloured waveform strips above a searchable sound list.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Syne:wght@800&display=swap">
@@ -47,7 +47,7 @@ svg{display:block}
 #hint{margin:0;padding:14px 0;font-weight:500}
 </style>
 <header id="top"><div class="w">
-  <div id="bar"><h1>Offcut</h1><button id="cr" type="button" aria-label="Credits. Tap to top up the demo balance"></button></div>
+  <div id="bar"><h1>Zample</h1><button id="cr" type="button" aria-label="Credits. Tap to top up the demo balance"></button></div>
   <div id="ctl">
     <button id="play" type="button" aria-label="Play stack"></button>
     <label class="t" for="bpm"><span>Tempo <output id="bpmo"></output></span><input id="bpm" type="range" min="70" max="170" step="1"></label>
@@ -151,7 +151,7 @@ const X='x',CAT=[
 ['Bell Drop','melody',0,0,0,'bells soft ambient',{m:'12',w:'fm',d:.9,o:1,len:1.6}],
 ['Two-Bar Riser','fx',1,128,0,'riser transition noise',{fx:'rise'}],
 ['Falling Air','fx',0,0,0,'downlifter transition noise',{fx:'fall',len:2}],
-['Laser Offcut','fx',0,0,0,'zap laser game',{fx:'zap',len:.5}]
+['Laser Cut','fx',0,0,0,'zap laser game',{fx:'zap',len:.5}]
 ].map((r,i)=>({id:i,name:r[0],inst:r[1],loop:!!r[2],bpm:r[3],key:r[4],tags:r[5].split(' '),p:r[6]}));
 
 // ---------- Synth engine: render(sound, bpm, key, sampleRate) -> Float32Array ----------
@@ -218,7 +218,7 @@ function wav(b,sr){
 
 <script>
 {
-const $=i=>document.getElementById(i),KEYS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],SR=44100,STORE='offcut-v1';
+const $=i=>document.getElementById(i),KEYS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],SR=44100,STORE='zample-v1';
 const FULL=100,DEF={credits:FULL,own:[],bpm:96,key:0,match:true,stack:[[5,.9,0],[15,.8,0],[16,.6,0],[24,.5,0]],q:'',kind:'All',sort:'mix',like:null};
 let S=structuredClone(DEF),info=[],undo=[],ctx,master,stackOn=null,prev=null,cache=new Map(),tt,ready=0;
 const PLAY='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2l13 8-13 8z" fill="currentColor"/></svg>',STOP='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 2h14v14H2z" fill="currentColor"/></svg>';
@@ -279,7 +279,7 @@ const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-'),kn=k=>KEYS[k].replace('
 $('list').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=+b.closest('.row').dataset.id,s=CAT[id],a=b.dataset.a;
   if(a==='play')preview(id);
   if(a==='get'){if(!owned(id)){if(buy([id])){all();toast(s.name+' is in your library.')}}
-    else{const nat=!S.match,pitched=s.inst!=='drums'&&s.inst!=='fx';file(['offcut',slug(s.name),s.loop?(nat?s.bpm:S.bpm)+'bpm':'',pitched?kn(nat?s.key:S.key):''].filter(Boolean).join('_')+'.wav',pcm(id,nat))}}
+    else{const nat=!S.match,pitched=s.inst!=='drums'&&s.inst!=='fx';file(['zample',slug(s.name),s.loop?(nat?s.bpm:S.bpm)+'bpm':'',pitched?kn(nat?s.key:S.key):''].filter(Boolean).join('_')+'.wav',pcm(id,nat))}}
   if(a==='stack'){const i=S.stack.findIndex(l=>l[0]===id);if(i<0&&S.stack.length>=8)return toast('A stack holds 8 loops. Remove one first.');mark();i<0?S.stack.push([id,.7,0]):S.stack.splice(i,1);if(prev?.id===id)stopPrev();resync();all()}
   if(a==='like'){S.like=id;S.kind='All';S.q='';all();$('find').scrollIntoView({block:'start'})}};
 $('lanes').onclick=e=>{const m=e.target.closest('[data-m]'),x=e.target.closest('[data-x]');if(m){const l=S.stack[m.dataset.m];l[2]=l[2]?0:1;if(stackOn)stackOn.L[m.dataset.m].g.gain.value=l[2]?0:l[1];lanes();save();document.querySelector(`[data-m="${m.dataset.m}"]`)?.focus()}
@@ -302,7 +302,7 @@ $('mix').onclick=async()=>{const live=S.stack.filter(l=>!l[2]);if(!live.length)r
   const parts=live.map(l=>[pcm(l[0]),l[1]]),n=parts[0][0].length,o=new Float32Array(n*4);let pk=.01;
   for(let i=0;i<n;i++){let x=0;for(const[d,v]of parts)x+=d[i]*v;o[i]=x;pk=Math.max(pk,Math.abs(x))}
   for(let i=0;i<n;i++)o[i]*=.92/pk;for(let k=1;k<4;k++)o.copyWithin(n*k,0,n);
-  await file(`offcut_mix_${S.bpm}bpm_${kn(S.key)}.wav`,o)};
+  await file(`zample_mix_${S.bpm}bpm_${kn(S.key)}.wav`,o)};
 
 // analyse the catalog in small slices so the page stays responsive
 function listen(order){const id=order.shift();if(id==null){ready=CAT.length;if(S.like!=null)list();return}
