@@ -4,9 +4,9 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 import { betaTool } from "npm:@anthropic-ai/sdk@1.25.0/helpers/beta/json-schema";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { runAgent } from "../_shared/agent.js";
-import { DawError, EXTENSIONS } from "../_shared/daw.js";
-import { makeHandler } from "../_shared/handler.js";
+import { runAgent } from "./core/agent.js";
+import { DawError, EXTENSIONS } from "./core/daw.js";
+import { makeHandler } from "./core/handler.js";
 
 const BUCKET = "daw-projects";
 const COLUMNS = "id, name, format, rev, versions, chat, updated_at";

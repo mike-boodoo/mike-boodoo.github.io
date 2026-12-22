@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gunzipSync } from "node:zlib";
-import { DawError, TOOLS, openProject, run } from "../supabase/functions/_shared/daw.js";
-import { runAgent } from "../supabase/functions/_shared/agent.js";
-import { makeHandler } from "../supabase/functions/_shared/handler.js";
+import { DawError, TOOLS, openProject, run } from "../supabase/functions/daw/core/daw.js";
+import { runAgent } from "../supabase/functions/daw/core/agent.js";
+import { makeHandler } from "../supabase/functions/daw/core/handler.js";
 import { createCloudStudio } from "../studio/api.js";
 import { RPP, liveSet } from "./fixtures.js";
 

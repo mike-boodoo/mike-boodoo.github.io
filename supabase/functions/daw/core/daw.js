@@ -8,6 +8,8 @@
  *
  * The same file runs in the cloud (the `daw` Edge Function, where the agent calls TOOLS)
  * and in the browser (demo mode), so it uses only what both have and imports nothing.
+ * The page loads it from here, so no folder above it may start with "_": the site's Jekyll
+ * deploy leaves those out.
  *
  * Files are edited as text, in place: only the values being changed are touched and every
  * other byte of the project stays as the DAW wrote it. When a change can't be made safely

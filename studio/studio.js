@@ -3,7 +3,7 @@
 import { mountShell, esc, toast } from "/assets/shell.js";
 import { backend } from "/assets/backend.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "/assets/config.js";
-import { DAW_NAMES, EXTENSIONS } from "../supabase/functions/_shared/daw.js";
+import { DAW_NAMES, EXTENSIONS } from "../supabase/functions/daw/core/daw.js";
 import { createCloudStudio } from "./api.js";
 import { createLocalStudio } from "./local.js";
 

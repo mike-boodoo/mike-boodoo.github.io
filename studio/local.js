@@ -1,7 +1,7 @@
 /* Demo mode's projects: the cloud's own code, run here on files kept in this browser's
    IndexedDB. Same interface as api.js. Only a browser needs this one. */
-import { DawError } from "../supabase/functions/_shared/daw.js";
-import * as projects from "../supabase/functions/_shared/projects.js";
+import { DawError } from "../supabase/functions/daw/core/daw.js";
+import * as projects from "../supabase/functions/daw/core/projects.js";
 import { parseCommand } from "./basic.js";
 
 export function createLocalStudio() {
