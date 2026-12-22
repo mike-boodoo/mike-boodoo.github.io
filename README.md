@@ -9,6 +9,7 @@ The Nanofax website. Static files, no build step.
 | `engineers/` | **Find an engineer**: the marketplace of mixing and mastering engineers, with search and filters, and each engineer's page with a request form. |
 | `dashboard/` | Requests an artist has sent, requests sent to an engineer (accept, decline, start, deliver, complete), messages on each request, and the engineer's own listing. |
 | `mixer/` | **The web mixer**: joins a farwire session with an invite link or a short code, the same ones the plugin shows, or starts one and lets people in. |
+| `offcut/` | **Offcut**: a standalone sample library demo, separate from Nanofax. Browser-synthesised loops with matched previews, a loop stack and WAV export. One file, no backend; credits are demo only. |
 | `assets/` | Shared styles, the top bar with Google sign-in (`shell.js`), the accounts and data layer (`backend.js`), and `config.js`. |
 | `supabase/schema.sql` | The database: tables and the row-level security that decides who can read and change what. |
 
