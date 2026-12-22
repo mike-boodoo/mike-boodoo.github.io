@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { openProject, run } from "../supabase/functions/_shared/daw.js";
+import { openProject, run } from "../supabase/functions/daw/core/daw.js";
 import { liveSet } from "./fixtures.js";
 
 test("a big set is opened and edited well inside the cloud's 2 s of CPU", async () => {

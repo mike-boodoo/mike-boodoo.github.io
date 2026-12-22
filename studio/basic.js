@@ -1,10 +1,10 @@
 /*
  * Plain-English commands without a language model, for demo mode: "add reverb to the
  * vocals", "turn the bass down 3 dB". Returns the DAW function to call, or throws with
- * what it does understand. The real agent (supabase/functions/_shared/agent.js) replaces it
+ * what it does understand. The real agent (supabase/functions/daw/core/agent.js) replaces it
  * once a backend is connected.
  */
-import { DawError } from "../supabase/functions/_shared/daw.js";
+import { DawError } from "../supabase/functions/daw/core/daw.js";
 
 const EFFECTS = { reverb: "reverb", verb: "reverb", delay: "delay", echo: "delay", eq: "eq", equalizer: "eq", compressor: "compressor", compression: "compressor", saturator: "saturator", saturation: "saturator", chorus: "chorus", limiter: "limiter" };
 const HELP = 'Demo mode only knows simple commands, like "add reverb to vocals", "turn the bass down 3 dB", "pan guitar 30 left", "mute drums", "rename Audio 3 to Vocals" or "set the tempo to 124".';

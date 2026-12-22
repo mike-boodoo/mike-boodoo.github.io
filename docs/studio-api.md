@@ -28,7 +28,7 @@ apikey: <the anon key>
 
 - `project`: `id`, `name`, `format`, `rev`, `versions` (oldest first; the last is the current file), `chat`, `updated_at`.
 - `summary`: `daw`, `tempo`, `can_add`, and `tracks` with volume, pan, mute, effects and sends. A `volume_db` or send `db` of `null` is silent.
-- Tools and their inputs are `TOOLS` in `supabase/functions/_shared/daw.js`.
+- Tools and their inputs are `TOOLS` in `supabase/functions/daw/core/daw.js`.
 - Errors are a 4xx or 5xx with `{"error": "…"}`, worded to be shown to the person.
 
 `chat` answers with one JSON object a line:

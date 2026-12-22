@@ -94,8 +94,8 @@ retention on the Anthropic account.
 
 | File | What it is | In an app |
 |---|---|---|
-| `supabase/functions/_shared/daw.js` | The DAW API: reads and edits project files. | Stays in the cloud |
-| `supabase/functions/_shared/agent.js`, `projects.js`, `handler.js` | The agent, versions and undo, and the HTTP side. | Stays in the cloud |
+| `supabase/functions/daw/core/daw.js` | The DAW API: reads and edits project files. | Stays in the cloud |
+| `supabase/functions/daw/core/agent.js`, `projects.js`, `handler.js` | The agent, versions and undo, and the HTTP side. | Stays in the cloud |
 | `studio/api.js` | The client: list, upload, open, call, chat, undo, download, delete. No page code, no imports. | Take it as it is |
 | `studio/studio.js`, `index.html`, `studio.css` | The page. | Rebuild with native screens, or show in a web view |
 | `studio/local.js`, `basic.js` | Demo mode. | Leave out |
