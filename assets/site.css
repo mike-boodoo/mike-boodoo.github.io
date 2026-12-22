@@ -52,7 +52,7 @@ p { margin: 0; }
 }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; text-decoration: none; }
 .top nav { display: flex; gap: 4px; flex: 1; }
-.top nav a { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 8px; font-size: 14px; }
+.top nav a { white-space: nowrap; text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 8px; font-size: 14px; }
 .top nav a:hover { color: var(--ink); background: var(--bg-3); }
 .top nav a[aria-current="page"] { color: var(--ink); background: var(--bg-3); }
 .auth { display: flex; align-items: center; gap: 10px; font-size: 14px; }
