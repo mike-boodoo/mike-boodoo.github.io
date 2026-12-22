@@ -9,9 +9,12 @@ The Nanofax website. Static files, no build step.
 | `engineers/` | **Find an engineer**: the marketplace of mixing and mastering engineers, with search and filters, and each engineer's page with a request form. |
 | `dashboard/` | Requests an artist has sent, requests sent to an engineer (accept, decline, start, deliver, complete), messages on each request, and the engineer's own listing. |
 | `mixer/` | **The web mixer**: joins a farwire session with an invite link or a short code, the same ones the plugin shows, or starts one and lets people in. |
+| `studio/` | **The DAW agent**: upload an Ableton Live or REAPER project, then change it from any device by telling an agent what to do. See [The DAW agent](#the-daw-agent). |
 | `zample/` | **Zample**: a standalone sample library demo, separate from Nanofax. Browser-synthesised loops with matched previews, a loop stack and WAV export. One file, no backend; credits are demo only. |
 | `assets/` | Shared styles, the top bar with Google sign-in (`shell.js`), the accounts and data layer (`backend.js`), and `config.js`. |
 | `supabase/schema.sql` | The database: tables and the row-level security that decides who can read and change what. |
+| `supabase/daw.sql`, `supabase/functions/` | The DAW agent's database rules and its cloud function. |
+| `tests/` | Tests for the DAW agent: `node --test "tests/*.test.js"` (Node 22, nothing to install). |
 
 ## The web mixer
 
@@ -44,6 +47,63 @@ the web until the host opens it to the internet ("Anyone (internet)" in the plug
 MIDI channels show on the timeline but aren't played in the browser yet.
 
 To rebuild `mixer/pkg/` after core changes, from farwire-macos: `web/build.sh <path to this repo>/mixer/pkg`.
+
+## The DAW agent
+
+`/studio/`: upload a project on your computer, open the same page on your phone, and say
+"add reverb to the vocals". The agent (Claude) calls DAW functions that change the project
+file in the cloud. Download it into the original project folder and open it in your DAW.
+Every change is a version, so the upload is always kept and Undo steps back.
+
+| | Ableton Live `.als` | REAPER `.rpp` |
+|---|---|---|
+| Tempo, volume, pan, mute, rename, sends | Yes | Yes |
+| Add reverb, delay, EQ, compressor | Copied from one already in the set (also saturator, chorus, limiter) | Yes: REAPER's own plugins, at their default settings |
+| Change an effect's settings | Most of a Live device's settings | Dry/wet mix only |
+| Turn effects on and off, remove them | Yes | Yes |
+
+Live's devices differ between Live versions, and Live won't open a set with a wrong one, so
+a new device is always a copy of one that set already has. Live's default set has a reverb
+and a delay on its return tracks. Other DAWs aren't supported: Logic, FL Studio and Pro
+Tools projects are closed formats. The site can't play a project.
+
+With `assets/config.js` empty the page runs in demo mode: projects stay in that browser and
+only simple typed commands work, with no language model.
+
+### Turning it on
+
+After steps 1 to 6 of [Accounts and the marketplace](#accounts-and-the-marketplace):
+
+1. In Supabase's **SQL editor**, run `supabase/daw.sql`.
+2. Make an API key at platform.claude.com and set a monthly spend limit on it there. Each
+   message to the agent costs you money. `daw.sql` allows 30 a day per account and 500 a
+   day for the whole site; the two numbers are in `daw_take_turn`.
+3. With the [Supabase CLI](https://supabase.com/docs/guides/cli), from this folder:
+
+   ```bash
+   supabase login
+   supabase link --project-ref <your project ref>
+   supabase secrets set ANTHROPIC_API_KEY=<the key>
+   supabase functions deploy daw
+   ```
+
+The key stays in Supabase and never reaches the browser. The model used needs 30-day data
+retention on the Anthropic account.
+
+### How it's split, and moving it into an app
+
+| File | What it is | In an app |
+|---|---|---|
+| `supabase/functions/_shared/daw.js` | The DAW API: reads and edits project files. | Stays in the cloud |
+| `supabase/functions/_shared/agent.js`, `projects.js`, `handler.js` | The agent, versions and undo, and the HTTP side. | Stays in the cloud |
+| `studio/api.js` | The client: list, upload, open, call, chat, undo, download, delete. No page code, no imports. | Take it as it is |
+| `studio/studio.js`, `index.html`, `studio.css` | The page. | Rebuild with native screens, or show in a web view |
+| `studio/local.js`, `basic.js` | Demo mode. | Leave out |
+
+A JavaScript app (React Native, Capacitor, Electron) signs in with its own supabase-js
+client and calls `createCloudStudio({ supabase, url, anonKey })`. An app in another language
+makes the calls in [docs/studio-api.md](docs/studio-api.md). A native app also needs its own
+redirect URL added under Supabase's **URL Configuration**.
 
 ## Accounts and the marketplace
 

@@ -1,0 +1,48 @@
+/* The DAW agent page: phone first, two columns from 900px. */
+input, select { font-size: 16px; } /* smaller, and iPhones zoom the page on focus */
+#home h2 { margin: 32px 0 12px; }
+.drop { display: grid; gap: 4px; text-align: center; padding: 32px 20px; border: 1px dashed var(--line-2); border-radius: var(--r); cursor: pointer; color: var(--ink); }
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--a2); background: rgba(139, 123, 255, 0.06); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; margin: 0; }
+.drop b { font-weight: 500; font-size: 16px; }
+.item { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 0; }
+.item .open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 8px 0 8px 16px; cursor: pointer; }
+.item .open b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+
+.bar { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; }
+.name { overflow-wrap: anywhere; }
+.cols { display: grid; gap: 16px; margin-top: 16px; }
+.foot { margin-top: 20px; }
+
+.agent { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.chat { display: flex; flex-direction: column; gap: 10px; max-height: 45vh; overflow-y: auto; }
+.chat p { padding: 9px 13px; border-radius: 14px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 90%; }
+.chat .user { align-self: flex-end; background: rgba(139, 123, 255, 0.2); }
+.chat .assistant { background: var(--bg-3); }
+.chat .bad { background: rgba(255, 107, 129, 0.1); color: #ffc2cc; }
+.chat .edit { padding: 0 4px; font-size: 13px; color: var(--ok); }
+.chat .wait { color: var(--muted); }
+.agent .chips button { background: none; cursor: pointer; font: 13px var(--sans); padding: 7px 12px; }
+.agent .chips button:hover { color: var(--ink); }
+.ask { display: flex; gap: 8px; }
+.ask input { flex: 1; min-width: 0; }
+
+.tracks { display: grid; gap: 10px; }
+.track { padding: 14px 16px; }
+.track.muted-track .title b { color: var(--muted); }
+.track .title { display: flex; align-items: center; gap: 10px; }
+.track .title b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.track .fader { display: grid; grid-template-columns: 1fr 72px; gap: 10px; align-items: center; margin: 8px 0; }
+.track .fader input { padding: 0; accent-color: var(--a2); height: 32px; }
+.track .fader output { font-family: var(--mono); font-size: 13px; text-align: right; }
+.track .fx { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.track .fx button.chip { background: none; font: 13px var(--sans); padding: 6px 12px; cursor: pointer; }
+.track .fx button.chip.on { background: rgba(139, 123, 255, 0.12); }
+.track .fx button.chip:not(.on) { text-decoration: line-through; }
+.track .fx select { width: auto; padding: 5px 10px; border-radius: 999px; font-size: 16px; color: var(--muted); }
+
+@media (min-width: 900px) {
+  .cols { grid-template-columns: 1fr 1fr; align-items: start; }
+  .agent { position: sticky; top: 80px; }
+  .chat { max-height: calc(100vh - 340px); }
+}

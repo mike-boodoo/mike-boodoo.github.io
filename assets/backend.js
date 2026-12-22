@@ -79,6 +79,7 @@ async function supabaseBackend() {
 
   return {
     mode: "supabase",
+    client: sb, // for /studio/, which keeps files and calls the `daw` function
     user: () => user,
     onAuth: (f) => (listeners.add(f), () => listeners.delete(f)),
     signIn: async () => {

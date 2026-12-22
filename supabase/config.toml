@@ -1,0 +1,3 @@
+# The function checks who is signed in itself (auth.getUser), so the gateway doesn't have to.
+[functions.daw]
+verify_jwt = false

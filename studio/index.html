@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DAW agent · Nanofax</title>
+    <meta name="description" content="Upload an Ableton Live or REAPER project, then edit it from your phone by telling an agent what to change." />
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <link rel="stylesheet" href="studio.css" />
+  </head>
+  <body>
+    <header id="top"></header>
+    <main class="wrap">
+      <section id="home">
+        <div class="head">
+          <div>
+            <h1>DAW <em>agent</em></h1>
+            <p class="muted">Upload a project from your computer, then change it from your phone: “add reverb to the vocals”, “turn the bass down 3 dB”. Download it and carry on in your DAW.</p>
+          </div>
+        </div>
+        <div class="banner info" id="homeNote" hidden></div>
+        <label class="drop" id="drop">
+          <input type="file" id="file" />
+          <b id="dropTitle">Upload a project</b>
+          <span class="muted small">Ableton Live (.als) or REAPER (.rpp), up to 10 MB. Just the project file, not its audio.</span>
+        </label>
+        <h2 id="listTitle" hidden>Your projects</h2>
+        <div id="list" class="stack"></div>
+      </section>
+
+      <section id="project" hidden>
+        <div class="bar">
+          <button class="btn small ghost" id="back" type="button">All projects</button>
+          <div class="spacer"></div>
+          <button class="btn small ghost" id="undo" type="button">Undo</button>
+          <button class="btn small" id="download" type="button">Download</button>
+        </div>
+        <h2 id="name" class="name"></h2>
+        <p class="muted small" id="facts"></p>
+
+        <div class="cols">
+          <section class="card agent" aria-label="Agent">
+            <div id="chat" class="chat" aria-live="polite"></div>
+            <div class="chips" id="ideas"></div>
+            <form id="ask" class="ask">
+              <input id="message" maxlength="2000" autocomplete="off" enterkeyhint="send" aria-label="What to change" placeholder="What should change?" />
+              <button class="btn grad" id="send">Send</button>
+            </form>
+          </section>
+          <section aria-label="Tracks">
+            <div id="tracks" class="tracks"></div>
+          </section>
+        </div>
+        <p class="muted small foot">Save the download into the original project folder, next to the original file, so your DAW finds the audio. You can't listen to the project here.</p>
+      </section>
+    </main>
+    <script type="module" src="studio.js"></script>
+  </body>
+</html>

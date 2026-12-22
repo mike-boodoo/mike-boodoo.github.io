@@ -22,6 +22,7 @@ const SECTIONS = [
   ["/sessions/", "Public sessions"],
   ["/engineers/", "Find an engineer"],
   ["/mixer/", "Web mixer"],
+  ["/studio/", "DAW agent"],
   ["/dashboard/", "Dashboard"],
 ];
 
