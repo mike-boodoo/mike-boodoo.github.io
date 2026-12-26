@@ -128,31 +128,21 @@ plan is enough to start):
 6. Put the project URL and its **anon public** key in `assets/config.js`. Both are meant
    to be public: what they can do is limited by the row-level security in the schema.
 
-### farwire sign-in and plans
+### farwire on the website: past sessions (Clerk)
 
-The farwire plugin signs in through `/link/` (email, Google or GitHub) and needs a plan
-after a new account's free month. With the project above set up:
+Nobody needs an account to use the farwire plugin. `/my-sessions/` lets someone sign in
+with **Clerk** and see their farwire's past sessions on farwire's relay. In farwire's
+window, **Link to website** shows a one-time code (ten minutes) that stands for that
+farwire; typed on `/my-sessions/`, it links that farwire to the account. The page asks the
+relay (`/me`, `/me/link`, `/me/unlink`), which checks Clerk's session token.
 
-1. Run `supabase/schema.sql` again (it adds `plugin_links`, `subscriptions`, `devices`,
-   `trials` and the two sign-in functions). `devices` and `trials` keep licensing strict:
-   a license works on two computers at once, and each computer gets one free month,
-   whichever account signs in on it. `revocations` and `claim_access` pause access remotely: farwire
-   locks and sends its person to `/claim/`, where signing in restores it.
-2. **Authentication → Sign In / Providers**: turn on **Email** (magic links) and
-   **GitHub**. For GitHub, make an OAuth app at github.com/settings/developers with the
-   callback `https://<your project ref>.supabase.co/auth/v1/callback`, and paste its
-   client ID and secret.
-3. The redirect URL `https://mike-boodoo.github.io/**` from step 5 covers `/link/`.
-4. On farwire's relay (Render → Environment), set `FARWIRE_SUPABASE_URL` to the project
-   URL and `FARWIRE_SUPABASE_SERVICE_KEY` to its **service_role** key (secret: only ever on
-   the relay), next to the store settings in farwire's `deploy/README.md`.
-5. In Lemon Squeezy, **Settings → Webhooks**: add
-   `https://farwire-relay.onrender.com/webhooks/lemonsqueezy` with a signing secret, for
-   the `subscription_*` events, and set the same secret on the relay as
-   `FARWIRE_LS_WEBHOOK_SECRET`.
-6. Also on the relay: `FARWIRE_LICENSE_SIGNING_KEY`, the key the plugin's license
-   answers are signed with (secret: only ever on the relay). Without it the plugin still
-   works, but it checks its license again each time a DAW opens it.
+To turn it on: put the Clerk instance's publishable key in `assets/config.js`
+(`CLERK_PUBLISHABLE_KEY`, public by design), and the same key on the relay
+(`FARWIRE_CLERK_PUBLISHABLE_KEY`, see farwire's `deploy/README.md`). In Clerk's dashboard,
+turn on the ways to sign in you want. Until then the page says signing in isn't set up.
+
+The older farwire sign-in pages (`/link/`, `/claim/`) and their Supabase tables are for
+farwire 0.2.97 and earlier, which can sign in with Supabase.
 
 Not built yet: payments (e.g. Stripe Connect, so artists pay through the site and
 engineers get paid out), reviews and ratings, file uploads for stems and deliveries

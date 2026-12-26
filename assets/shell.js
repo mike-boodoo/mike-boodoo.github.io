@@ -24,6 +24,7 @@ const SECTIONS = [
   ["/mixer/", "Web mixer"],
   ["/studio/", "DAW agent"],
   ["/dashboard/", "Dashboard"],
+  ["/my-sessions/", "My farwire"],
 ];
 
 export function mountShell() {

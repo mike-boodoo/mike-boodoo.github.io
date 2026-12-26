@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Your farwire sessions · Nanofax</title>
+    <meta name="theme-color" content="#07080c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <style>
+      main { max-width: 760px; margin: 0 auto; padding: 56px 20px; }
+      .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .card { margin-top: 20px; }
+      form.link { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      form.link input { flex: 1; min-width: 160px; font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      th { text-align: left; color: var(--muted); font-weight: 500; font-size: 13px; padding: 4px 8px 4px 0; }
+      td { padding: 6px 8px 6px 0; border-top: 1px solid rgba(127, 127, 127, 0.2); vertical-align: top; }
+      td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      code { font-family: "JetBrains Mono", monospace; font-size: 12px; }
+      .now { color: #4cc764; font-weight: 600; }
+      .err { color: #ff6b6b; }
+      .muted { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="head">
+        <h1>Your <em>farwire</em> sessions</h1>
+        <div id="user"></div>
+      </div>
+      <div id="view"><p class="muted">Loading…</p></div>
+    </main>
+    <script type="module">
+      /*
+       * Signed in with Clerk, someone links their farwire here and sees its past sessions.
+       * Nobody needs an account for the plugin itself. In farwire's window, Link to website
+       * shows a one-time code (ten minutes) that stands for that farwire; typed here, it
+       * links that farwire to this account. The page asks farwire's relay, sending Clerk's
+       * session token in the body as text (so the browser sends it without asking first);
+       * the relay checks it against Clerk's keys and this site's address.
+       */
+      import { RELAY, CLERK_PUBLISHABLE_KEY } from "/assets/config.js";
+
+      const view = document.getElementById("view");
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const relay = RELAY.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/+$/, "");
+      const when = (secs) => new Date(secs * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+      const dur = (s) => {
+        if (s < 60) return `${s} s`;
+        if (s < 3600) return `${Math.floor(s / 60)} min`;
+        const m = Math.floor((s % 3600) / 60);
+        return `${Math.floor(s / 3600)} h${m ? ` ${m} min` : ""}`;
+      };
+
+      // The Frontend API host is in the publishable key: pk_live_<base64 of "host$">.
+      function frontendApi(pk) {
+        try {
+          const host = atob(pk.replace(/^pk_(live|test)_/, "")).replace(/\$$/, "");
+          return /^[a-z0-9.-]+$/i.test(host) ? host : "";
+        } catch {
+          return "";
+        }
+      }
+
+      function script(src, attrs = {}) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = src;
+          s.crossOrigin = "anonymous";
+          s.async = true;
+          for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
+          s.onload = resolve;
+          s.onerror = () => reject(new Error("Couldn't load the sign-in. Check your connection and reload."));
+          document.head.append(s);
+        });
+      }
+
+      async function ask(path, body = {}) {
+        const token = await window.Clerk.session.getToken();
+        const r = await fetch(`${relay}${path}`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ token, ...body }) });
+        const v = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(v.error || `farwire's relay answered ${r.status}. Try again in a minute (it may be waking up).`);
+        return v;
+      }
+
+      function render(v, note = "") {
+        const farwires = v.farwires || [];
+        const sessions = v.sessions || [];
+        const linked = farwires.length
+          ? `<table><tr><th>farwire</th><th>First seen</th><th class="n">Time in sessions</th><th></th></tr>${farwires
+              .map((f) => {
+                const free = f.free_secs ? ` of ${dur(f.free_secs)} free` : "";
+                const state = f.ok ? "" : `<div class="err">${esc(f.message)}</div>`;
+                return `<tr><td><code>${esc(f.id)}</code>${state}</td><td>${when(f.first_seen)}</td><td class="n">${dur(f.used_secs)}${free}</td><td><button class="btn" data-unlink="${esc(f.id)}">Unlink</button></td></tr>`;
+              })
+              .join("")}</table>`
+          : `<p class="muted">No farwire is linked to this account yet.</p>`;
+        const past = sessions.length
+          ? `<table><tr><th>When</th><th>Session</th><th class="n">For</th></tr>${sessions
+              .map((s) => `<tr><td>${when(s.started)}${s.now ? ' <span class="now">· now</span>' : ""}</td><td>${s.title ? esc(s.title) : `<span class="muted">a session</span> <code>${esc(s.session)}</code>`}</td><td class="n">${dur(s.secs)}</td></tr>`)
+              .join("")}</table>`
+          : `<p class="muted">No sessions yet${farwires.length ? "" : ": link a farwire first"}.</p>`;
+        view.innerHTML = `
+          <div class="card">
+            <h2>Link a farwire</h2>
+            <p class="muted">In farwire's window, click <b>Link to website</b>. It shows a one-time code for ten minutes: type it here.</p>
+            <form class="link" id="link"><input id="code" placeholder="ABCD-2345" autocomplete="off" spellcheck="false" maxlength="12" required /><button class="btn primary">Link</button></form>
+            <div id="note">${note}</div>
+            ${linked}
+          </div>
+          <div class="card"><h2>Past sessions</h2>${past}</div>`;
+        document.getElementById("link").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const code = document.getElementById("code").value;
+          try {
+            render(await ask("/me/link", { code }), `<p class="now">Linked.</p>`);
+          } catch (err) {
+            document.getElementById("note").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+          }
+        });
+        view.querySelectorAll("[data-unlink]").forEach((b) =>
+          b.addEventListener("click", async () => {
+            if (!confirm("Unlink this farwire? Its sessions won't show here any more. You can link it again with a new code.")) return;
+            try {
+              render(await ask("/me/unlink", { farwire: b.dataset.unlink }));
+            } catch (err) {
+              document.getElementById("note").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+            }
+          }),
+        );
+      }
+
+      async function main() {
+        const host = frontendApi(CLERK_PUBLISHABLE_KEY || "");
+        if (!host) {
+          view.innerHTML = `<div class="card"><p class="muted">Signing in to the website isn't set up yet. farwire works without it: this page only shows your past sessions.</p></div>`;
+          return;
+        }
+        await script(`https://${host}/npm/@clerk/ui@1/dist/ui.browser.js`);
+        await script(`https://${host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, { "data-clerk-publishable-key": CLERK_PUBLISHABLE_KEY });
+        await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+        if (!window.Clerk.isSignedIn) {
+          view.innerHTML = `<div class="card"><p class="muted">Sign in to see your farwire sessions. You don't need an account to use farwire.</p><div id="sign-in"></div></div>`;
+          window.Clerk.mountSignIn(document.getElementById("sign-in"));
+          window.Clerk.addListener(({ user }) => user && location.reload());
+          return;
+        }
+        window.Clerk.mountUserButton(document.getElementById("user"));
+        render(await ask("/me"));
+      }
+
+      main().catch((e) => (view.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`));
+    </script>
+  </body>
+</html>
