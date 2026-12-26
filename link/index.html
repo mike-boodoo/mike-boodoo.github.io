@@ -13,67 +13,111 @@
     <link rel="stylesheet" href="/assets/site.css" />
     <style>
       main { max-width: 440px; margin: 0 auto; padding: 72px 20px; }
+      .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+      .stack .btn { width: 100%; justify-content: center; }
+      .or { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0; }
+      input[type="email"] { width: 100%; }
       .done { font-size: 42px; line-height: 1; margin-bottom: 10px; }
     </style>
   </head>
   <body>
     <main>
       <h1>Sign in to <em>farwire</em></h1>
-      <div id="view" class="card" style="margin-top: 20px"><p>Finishing your sign-in…</p></div>
+      <div id="view" class="card" style="margin-top: 20px"></div>
     </main>
     <script type="module">
       /*
-       * The farwire plugin's sign-in, with Clerk. The plugin opened Clerk's sign-in page with
-       * a one-off state and a PKCE challenge whose verifier only the plugin knows. Clerk sends
-       * the browser back here with a code (or an error). This page hands the code to farwire's
-       * relay, which the plugin asks for it with its verifier: the code is useless to anyone
-       * without that. Nothing is kept in this browser.
-       *
-       * The state is `<random>~<base64url of the relay's address>`, so a plugin on another
-       * relay (a test, say) gets its code there; farwire's own relay otherwise.
+       * The farwire plugin's sign-in. The plugin opened this page with a one-off state (s)
+       * and a PKCE challenge (c) whose verifier only it knows. Sign-in goes to Supabase with
+       * that challenge; Supabase sends the browser back here with a code, which this page
+       * leaves for the plugin under its state (link_plugin). The plugin swaps the code for a
+       * session of its own. The code is useless without the plugin's verifier, and this page
+       * keeps no session: signing in here doesn't sign this browser in to the site.
        */
-      import { RELAY } from "/assets/config.js";
+      import { SUPABASE_URL, SUPABASE_ANON_KEY } from "/assets/config.js";
 
       const view = document.getElementById("view");
       const q = new URLSearchParams(location.search);
+      const hash = new URLSearchParams(location.hash.slice(1));
+      const state = q.get("s") || "";
+      const challenge = q.get("c") || "";
       const code = q.get("code");
-      const state = q.get("state") || "";
-      const error = q.get("error_description") || q.get("error");
+      const error = q.get("error_description") || hash.get("error_description");
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
       const show = (html) => (view.innerHTML = html);
-      // The code is in the address: take it out before anything else can see it.
-      history.replaceState(null, "", "/link/");
+      const back = `${location.origin}/link/?s=${encodeURIComponent(state)}`;
+      const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" };
 
-      // Where to hand the code: the relay named in the state, if it's an https address (or
-      // one on this computer), else farwire's.
-      function relayFor(state) {
-        const named = state.split("~")[1];
-        if (named) {
+      async function leaveCode() {
+        show(`<p>Signing farwire in…</p>`);
+        // The code is in the address: take it out before anything else can see it.
+        history.replaceState(null, "", "/link/");
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/link_plugin`, { method: "POST", headers, body: JSON.stringify({ state, code }) });
+        if (!r.ok) throw new Error(`farwire's accounts answered ${r.status}`);
+        show(`<div class="done">✓</div><h2>You're signed in</h2>
+          <p class="muted">Go back to farwire in your DAW: it picks the sign-in up in a moment. You can close this tab.</p>`);
+      }
+
+      function chooser() {
+        show(`<p class="muted">Sign in, or make an account, to use farwire in your DAW. A new account gets a free month.</p>
+          <p class="small muted">Only go on if you just clicked <b>Sign in</b> in farwire yourself: this signs that copy of farwire in to your account.</p>
+          <div class="stack">
+            <button class="btn" data-provider="google">Continue with Google</button>
+            <button class="btn" data-provider="github">Continue with GitHub</button>
+            <div class="or">or</div>
+            <form id="email" class="stack" style="margin-top: 0">
+              <input type="email" id="addr" placeholder="you@example.com" required autocomplete="email" />
+              <button class="btn ghost">Email me a sign-in link</button>
+            </form>
+          </div>
+          <p id="msg" class="small muted" style="margin-top: 14px"></p>`);
+        for (const b of view.querySelectorAll("[data-provider]")) {
+          b.onclick = () => {
+            const u = new URL(`${SUPABASE_URL}/auth/v1/authorize`);
+            u.searchParams.set("provider", b.dataset.provider);
+            u.searchParams.set("redirect_to", back);
+            u.searchParams.set("code_challenge", challenge);
+            u.searchParams.set("code_challenge_method", "s256");
+            location.assign(u);
+          };
+        }
+        document.getElementById("email").onsubmit = async (e) => {
+          e.preventDefault();
+          const msg = document.getElementById("msg");
+          const email = document.getElementById("addr").value.trim();
+          msg.textContent = "Sending…";
           try {
-            const url = new URL(atob(named.replace(/-/g, "+").replace(/_/g, "/")));
-            const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-            if (url.protocol === "https:" || (url.protocol === "http:" && local)) return url.origin;
-          } catch {}
-        }
-        return RELAY.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/+$/, "");
+            const r = await fetch(`${SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(back)}`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ email, create_user: true, code_challenge: challenge, code_challenge_method: "s256" }),
+            });
+            if (!r.ok) {
+              const j = await r.json().catch(() => ({}));
+              throw new Error(j.msg || j.error_description || `the sign-in service answered ${r.status}`);
+            }
+            show(`<h2>Check your email</h2><p class="muted">We sent a sign-in link to <b>${esc(email)}</b>. Open it on this computer and farwire signs in.</p>`);
+          } catch (err) {
+            msg.textContent = `Couldn't send it: ${err.message}`;
+          }
+        };
       }
 
-      async function finish() {
-        if (error) throw new Error(error);
-        if (!code || !state) {
-          show(`<p class="muted">This page finishes a sign-in started from the farwire plugin. Open farwire in your DAW and click <b>Sign in</b>.</p>`);
-          return;
-        }
-        // Text, not JSON, so the browser sends it without asking the relay first.
-        const r = await fetch(`${relayFor(state)}/signin/code`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ state, code }) });
-        const answer = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(answer.error || `farwire's relay answered ${r.status}`);
-        show(`<div class="done">✓</div><h2>You're signed in</h2><p class="muted">Go back to farwire in your DAW: it unlocks in a few seconds. You can close this tab.</p>`);
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        show(`<p>farwire sign-in isn't set up on this site yet.</p>`);
+      } else if (!/^[A-Za-z0-9_-]{20,100}$/.test(state)) {
+        show(`<p>Open this page from farwire: in the plugin, click <b>Sign in</b>.</p>`);
+      } else if (error) {
+        show(`<p class="banner bad">The sign-in didn't go through: ${esc(error)}</p>`);
+        if (/^[A-Za-z0-9_-]{43}$/.test(challenge)) chooser();
+        else view.insertAdjacentHTML("beforeend", `<p class="muted">Click <b>Sign in</b> in farwire to try again.</p>`);
+      } else if (code) {
+        leaveCode().catch((e) => show(`<p class="banner bad">Couldn't finish: ${esc(e.message)}</p><p class="muted">Click <b>Sign in</b> in farwire to try again.</p>`));
+      } else if (/^[A-Za-z0-9_-]{43}$/.test(challenge)) {
+        chooser();
+      } else {
+        show(`<p>Open this page from farwire: in the plugin, click <b>Sign in</b>.</p>`);
       }
-
-      finish().catch((e) => {
-        show(`<h2>The sign-in didn't go through</h2><p class="muted">${esc(e.message)}</p><p class="small muted">Go back to farwire in your DAW and click <b>Sign in</b> again.</p>`);
-      });
     </script>
   </body>
 </html>
